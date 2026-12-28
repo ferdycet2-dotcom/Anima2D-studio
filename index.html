@@ -1,0 +1,3140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#14161f">
+<title>Stickman Studio 2.5D — Studio Animasi Asal Mula</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" defer></script>
+<style>
+  :root {
+    --bg: #12141c;
+    --panel: #1b1e29;
+    --card: #242838;
+    --card-2: #2c3145;
+    --line: #343a52;
+    --text: #f3f5fa;
+    --muted: #9aa3ba;
+    --accent: #ff6b3d;
+    --accent-2: #ffb74d;
+    --ok: #2ecc71;
+    --warn: #f1c40f;
+    --err: #e74c3c;
+    --info: #4ea8ff;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    overscroll-behavior: none;
+  }
+  button, select, input, textarea {
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+  }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    transition: transform .08s, background .15s, border-color .15s;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); border-color: #ff825c; color: #fff; }
+  .btn-ok { background: #1f8a4c; border-color: #2ecc71; color: #fff; }
+  .btn-danger { background: #8f2d26; border-color: #e74c3c; color: #fff; }
+  .btn-info { background: #1d5d9b; border-color: #4ea8ff; color: #fff; }
+  .btn-sm { min-height: 34px; padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    background: #141722;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 9px 10px;
+    outline: none;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+  textarea { resize: vertical; min-height: 68px; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 26px;
+  }
+  input[type="color"] {
+    width: 44px; height: 34px; padding: 2px;
+    background: #141722; border: 1px solid var(--line); border-radius: 8px;
+  }
+  label.field {
+    display: flex; flex-direction: column; gap: 4px;
+    font-size: 12px; color: var(--muted); font-weight: 600;
+  }
+  label.field > .val { color: var(--text); float: right; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  .row-auto { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .app-header {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(18,20,28,.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+    padding: 8px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand-dot {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; font-weight: 900; font-size: 14px; color: #141414;
+    border: 2px solid #141414; flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .brand small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 500; }
+  .badge-pill {
+    font-size: 11px; padding: 3px 8px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card); font-weight: 700; white-space: nowrap;
+  }
+  .badge-3d { color: #67f0a6; border-color: #2ecc71; }
+  .badge-2d { color: #ffd166; border-color: #f1c40f; }
+
+  .layout {
+    max-width: 960px; margin: 0 auto;
+    display: flex; flex-direction: column;
+    padding-bottom: 32px;
+  }
+  @media (min-width: 820px) {
+    .layout {
+      display: grid; grid-template-columns: 360px 1fr; gap: 14px; padding: 12px;
+      align-items: start;
+    }
+    .stage-col { position: sticky; top: 62px; }
+  }
+
+  .stage-wrap {
+    padding: 8px 10px 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    background: #0d0f15;
+    border-bottom: 1px solid var(--line);
+  }
+  .canvas-frame {
+    position: relative;
+    height: min(44vh, 430px);
+    aspect-ratio: 9 / 16;
+    background: #000;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 2px solid var(--line);
+    box-shadow: 0 10px 28px rgba(0,0,0,.55);
+  }
+  @media (min-width: 820px) {
+    .canvas-frame { height: auto; width: 100%; max-width: 340px; }
+  }
+  #compositeCanvas {
+    width: 100%; height: 100%; display: block;
+  }
+  .stage-overlay-pill {
+    position: absolute; top: 8px; left: 8px;
+    background: rgba(18,20,28,.75);
+    color: #fff; font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px; pointer-events: none;
+    border: 1px solid rgba(255,255,255,.16);
+  }
+  .transport {
+    width: 100%; max-width: 440px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .transport-top {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .time-readout {
+    font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700;
+    color: var(--text); white-space: nowrap;
+  }
+  .timeline-bar { width: 100%; margin: 0; }
+
+  .scene-strip {
+    display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px;
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    scrollbar-width: thin;
+  }
+  .scene-chip {
+    flex: 0 0 auto;
+    padding: 6px 10px; border-radius: 10px;
+    background: var(--card); border: 1.5px solid var(--line);
+    display: flex; flex-direction: column; align-items: flex-start; min-width: 96px;
+    min-height: 44px; text-align: left;
+  }
+  .scene-chip.active { border-color: var(--accent); background: #2f2326; }
+  .scene-chip b { font-size: 12px; color: #fff; }
+  .scene-chip span { font-size: 10.5px; color: var(--muted); }
+  .scene-chip.has-img span::after { content: " • IMG"; color: var(--ok); font-weight: 700; }
+
+  .tabs {
+    position: sticky; top: 53px; z-index: 30;
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    padding: 4px; gap: 4px;
+  }
+  .tab-btn {
+    min-height: 40px; padding: 4px 2px; font-size: 11.5px;
+    background: transparent; border-color: transparent; color: var(--muted);
+    flex-direction: column; gap: 2px; border-radius: 8px;
+  }
+  .tab-btn.active {
+    background: var(--card-2); color: #fff; border-color: var(--accent);
+  }
+  .tab-pane { display: none; padding: 10px; }
+  .tab-pane.active { display: flex; flex-direction: column; gap: 10px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 11px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .card-title {
+    margin: 0; font-size: 13px; font-weight: 800; color: #fff;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .hint { font-size: 11.5px; color: var(--muted); margin: 0; line-height: 1.45; }
+  .switch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 13px; font-weight: 600;
+  }
+  .switch-row input[type="checkbox"] {
+    width: 20px; height: 20px; accent-color: var(--accent);
+  }
+
+  .checker {
+    background-image:
+      linear-gradient(45deg, #2a2f42 25%, transparent 25%),
+      linear-gradient(-45deg, #2a2f42 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #2a2f42 75%),
+      linear-gradient(-45deg, transparent 75%, #2a2f42 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    background-color: #191c28;
+  }
+  .ck-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ck-box {
+    display: flex; flex-direction: column; gap: 4px; align-items: center;
+  }
+  .ck-box canvas {
+    width: 100%; aspect-ratio: 1 / 1; border-radius: 10px;
+    border: 1.5px solid var(--line); object-fit: contain; touch-action: manipulation;
+  }
+  .ck-box span { font-size: 11px; color: var(--muted); font-weight: 700; }
+
+  .asset-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px;
+  }
+  .asset-item {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 5px; display: flex; flex-direction: column; gap: 4px; align-items: center;
+  }
+  .asset-item.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .asset-item img {
+    width: 100%; aspect-ratio: 1/1; object-fit: contain; border-radius: 6px;
+  }
+  .asset-item small {
+    font-size: 10px; color: var(--muted); width: 100%; text-align: center;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .slot-list { display: flex; flex-direction: column; gap: 5px; }
+  .slot-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line);
+    font-size: 12px;
+  }
+  .slot-row.done { border-color: rgba(46,204,113,.55); }
+  .slot-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .slot-row.done .slot-dot { background: var(--ok); }
+
+  .progress-wrap {
+    width: 100%; height: 12px; background: #121520; border-radius: 999px;
+    overflow: hidden; border: 1px solid var(--line);
+  }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .15s; }
+
+  .export-video { width: 100%; max-height: 340px; border-radius: 10px; background: #000; border: 1px solid var(--line); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+    background: #141722; border: 1.5px solid var(--accent); color: #fff;
+    padding: 9px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 600;
+    z-index: 200; max-width: 90vw; text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,.6); opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .toast.show { opacity: 1; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 150;
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px; width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 10px;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .color-swatch {
+    width: 24px; height: 24px; border-radius: 6px; border: 2px solid #fff; flex-shrink: 0;
+  }
+  .divider { height: 1px; background: var(--line); margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-dot">SS</div>
+    <div>
+      <h1>Stickman Studio 2.5D</h1>
+      <small id="projectSubtitle">Asal Mula Stapler • 8 Adegan</small>
+    </div>
+  </div>
+  <div class="row-auto" style="gap:5px; flex-wrap:nowrap;">
+    <button id="renderModeBtn" class="badge-pill badge-2d btn-sm" title="Ganti 3D / 2D">2D...</button>
+    <button id="quickSaveBtn" class="btn-sm" title="Simpan ke perangkat">💾</button>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="stage-col">
+    <section class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="compositeCanvas" width="720" height="1280"></canvas>
+        <div class="stage-overlay-pill" id="stageOverlayPill">Adg 1/8 • Meja Modern</div>
+      </div>
+
+      <div class="transport">
+        <div class="transport-top">
+          <button id="playPauseBtn" class="btn-primary btn-sm" style="min-width:86px;">▶ Putar</button>
+          <button id="restartBtn" class="btn-sm" title="Ulang dari awal">⏮</button>
+          <div class="time-readout" id="timeReadout">00.0 / 60.0s</div>
+          <button id="safeZoneToggleBtn" class="btn-sm" style="margin-left:auto;" title="Panduan Safe Zone Shorts/TikTok">⊞</button>
+        </div>
+        <input id="timelineSlider" class="timeline-bar" type="range" min="0" max="60" step="0.05" value="0">
+      </div>
+    </section>
+
+    <div class="scene-strip" id="sceneStrip"></div>
+  </div>
+
+  <div class="controls-col">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="tab-scene">🎬<span>Adegan</span></button>
+      <button class="tab-btn" data-tab="tab-char">🧍<span>Karakter</span></button>
+      <button class="tab-btn" data-tab="tab-assets">🖼️<span>Aset & CK</span></button>
+      <button class="tab-btn" data-tab="tab-audio">🎙️<span>Audio</span></button>
+      <button class="tab-btn" data-tab="tab-project">📦<span>Proyek</span></button>
+    </nav>
+
+    <!-- TAB 1: ADEGAN -->
+    <section id="tab-scene" class="tab-pane active">
+      <div class="card">
+        <div class="card-title">
+          <span id="sceneEditHeading">Adegan #1</span>
+          <div class="row-auto" style="gap:4px;">
+            <button id="moveSceneLeftBtn" class="btn-sm" title="Geser kiri">←</button>
+            <button id="moveSceneRightBtn" class="btn-sm" title="Geser kanan">→</button>
+            <button id="dupSceneBtn" class="btn-sm" title="Duplikat">⧉</button>
+            <button id="addSceneBtn" class="btn-sm btn-ok" title="Tambah">+</button>
+            <button id="delSceneBtn" class="btn-sm btn-danger" title="Hapus">🗑</button>
+          </div>
+        </div>
+
+        <label class="field">Teks Narasi / Subtitle Karaoke
+          <textarea id="scText"></textarea>
+        </label>
+
+        <div class="grid-2">
+          <label class="field">Label Kapsul (Tahun / Topik)
+            <input id="scBadge" type="text" placeholder="Contoh: TAHUN 1866">
+          </label>
+          <label class="field">Durasi (detik)
+            <input id="scDuration" type="number" min="1" max="30" step="0.5">
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">Latar Ruangan (8 Set)
+            <select id="scRoom"></select>
+          </label>
+          <label class="field">Gerak Kamera
+            <select id="scCamera"></select>
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">Gerakan Karakter (10 Preset)
+            <select id="scAction"></select>
+          </label>
+          <label class="field">Ekspresi Wajah (8 Preset)
+            <select id="scExpression"></select>
+          </label>
+        </div>
+
+        <label class="field">ID Slot Prop (untuk Batch Upload)
+          <input id="scSlotId" type="text" placeholder="contoh: s1_hook">
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Hero Prop & Mode Perbandingan</span>
+          <button id="goToCkFromSceneBtn" class="btn-sm btn-info">✂️ Edit CK</button>
+        </div>
+
+        <div class="switch-row">
+          <span>Mode Perbandingan (2 Prop + Panah)</span>
+          <input id="scCompareMode" type="checkbox">
+        </div>
+        <div class="switch-row">
+          <span>Outline Stiker Putih pada Prop</span>
+          <input id="scPropOutline" type="checkbox">
+        </div>
+
+        <div class="grid-2">
+          <label class="field">Prop Utama (Bawaan / Aset)
+            <select id="scProp1"></select>
+          </label>
+          <label class="field">Prop Pembanding (Mode 2 Prop)
+            <select id="scProp2"></select>
+          </label>
+        </div>
+
+        <div class="grid-3">
+          <label class="field">Skala Prop <span class="val" id="valPropScale">1.0</span>
+            <input id="scPropScale" type="range" min="0.4" max="2.0" step="0.05" value="1">
+          </label>
+          <label class="field">Posisi X <span class="val" id="valPropX">0.0</span>
+            <input id="scPropX" type="range" min="-0.8" max="0.8" step="0.02" value="0">
+          </label>
+          <label class="field">Posisi Y <span class="val" id="valPropY">0.0</span>
+            <input id="scPropY" type="range" min="-0.4" max="0.6" step="0.02" value="0">
+          </label>
+        </div>
+
+        <div class="row">
+          <button id="quickUploadPropBtn" class="btn-info">📤 Unggah Gambar Prop Ini</button>
+          <input id="quickUploadPropInput" type="file" accept="image/*" hidden>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: KARAKTER -->
+    <section id="tab-char" class="tab-pane">
+      <div class="card">
+        <div class="card-title">Tampilan Karakter Pemandu</div>
+        <p class="hint">Karakter kartun berwarna penuh ber-outline tebal #141414 — otomatis bergerak, berkedip, dan membuka mulut mengikuti audio.</p>
+
+        <div class="grid-2">
+          <label class="field">Gaya Rambut
+            <select id="chHairStyle">
+              <option value="pendek">Pendek Rapi</option>
+              <option value="belah">Belah Tengah</option>
+              <option value="sanggul">Sanggul</option>
+              <option value="topi">Topi Detektif</option>
+              <option value="botak">Botak Klimis</option>
+            </select>
+          </label>
+          <label class="field">Motif Baju
+            <select id="chShirtPattern">
+              <option value="kerah">Kaus Kerah</option>
+              <option value="polos">Polos</option>
+              <option value="kotak">Kotak-Kotak</option>
+              <option value="garis">Garis-Garis</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">Warna Kulit
+            <div class="row" style="gap:6px;"><input id="chSkinColor" type="color"><span id="chSkinHex" class="hint">#</span></div>
+          </label>
+          <label class="field">Warna Rambut / Topi
+            <div class="row" style="gap:6px;"><input id="chHairColor" type="color"><span id="chHairHex" class="hint">#</span></div>
+          </label>
+          <label class="field">Warna Baju
+            <div class="row" style="gap:6px;"><input id="chShirtColor" type="color"><span id="chShirtHex" class="hint">#</span></div>
+          </label>
+          <label class="field">Warna Kerah / Aksen
+            <div class="row" style="gap:6px;"><input id="chAccentColor" type="color"><span id="chAccentHex" class="hint">#</span></div>
+          </label>
+        </div>
+
+        <div class="switch-row">
+          <span>Pakai Kacamata</span>
+          <input id="chGlasses" type="checkbox">
+        </div>
+        <div class="switch-row">
+          <span>Hadap Kanan (Flip Horizontal)</span>
+          <input id="chFlip" type="checkbox">
+        </div>
+
+        <div class="grid-2">
+          <label class="field">Posisi Karakter X <span class="val" id="valCharX">0.0</span>
+            <input id="chOffsetX" type="range" min="-0.6" max="0.6" step="0.02" value="0">
+          </label>
+          <label class="field">Skala Karakter <span class="val" id="valCharScale">1.0</span>
+            <input id="chScale" type="range" min="0.7" max="1.4" step="0.05" value="1">
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Preset Cepat Karakter</div>
+        <div class="grid-3">
+          <button class="btn-sm" data-char-preset="host">Host Biru</button>
+          <button class="btn-sm" data-char-preset="bu_guru">Bu Guru</button>
+          <button class="btn-sm" data-char-preset="detektif">Detektif</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ASET & CHROMA KEY -->
+    <section id="tab-assets" class="tab-pane">
+      <div class="card">
+        <div class="card-title">
+          <span>Batch Multi-Image Upload</span>
+          <span class="badge-pill" id="assetCountPill">0 Aset</span>
+        </div>
+        <p class="hint">Unggah banyak gambar sekaligus. Aplikasi mencocokkan nama file otomatis ke ID slot adegan (misal mengandung <code>s1</code>, <code>hook</code>, <code>kertas</code>, <code>raja</code>, <code>antik</code>, <code>mesin</code>, <code>modern</code>, atau <code>komentar</code>).</p>
+        <div class="switch-row">
+          <span>Otomatis Chroma Key (Auto Pojok + Tepi Luar) saat upload</span>
+          <input id="batchAutoCk" type="checkbox" checked>
+        </div>
+        <div class="row">
+          <button id="batchUploadBtn" class="btn-primary">📁 Pilih Banyak Gambar</button>
+          <input id="batchUploadInput" type="file" accept="image/*" multiple hidden>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Editor Chroma Key (Non-Destruktif)</div>
+        <p class="hint">Ketuk gambar <b>Sebelum</b> untuk mengambil warna latar (pipet). Nyalakan <b>Flood-Fill Tepi Luar</b> agar bagian putih di dalam objek (kertas / balon teks) tidak ikut bolong.</p>
+
+        <div class="row" style="align-items:center;">
+          <label class="field" style="flex:2;">Pilih Aset untuk Diedit
+            <select id="ckAssetSelect"></select>
+          </label>
+          <div style="display:flex; flex-direction:column; align-items:center; gap:2px; padding-top:14px;">
+            <div class="color-swatch" id="ckColorSwatch" style="background:#ffffff;"></div>
+          </div>
+        </div>
+
+        <div class="ck-grid">
+          <div class="ck-box">
+            <canvas id="ckBeforeCanvas" width="320" height="320" class="checker"></canvas>
+            <span>Sebelum (ketuk = pipet)</span>
+          </div>
+          <div class="ck-box">
+            <canvas id="ckAfterCanvas" width="320" height="320" class="checker"></canvas>
+            <span>Sesudah (transparan)</span>
+          </div>
+        </div>
+
+        <div class="row-auto" style="gap:5px;">
+          <button class="btn-sm" data-ck-preset="auto">Auto Pojok</button>
+          <button class="btn-sm" data-ck-preset="white">Putih</button>
+          <button class="btn-sm" data-ck-preset="green">Hijau</button>
+          <button class="btn-sm" data-ck-preset="blue">Biru</button>
+          <button class="btn-sm" data-ck-preset="black">Hitam</button>
+        </div>
+
+        <div class="grid-3">
+          <label class="field">Toleransi <span class="val" id="valCkTol">38</span>
+            <input id="ckTol" type="range" min="2" max="140" step="1" value="38">
+          </label>
+          <label class="field">Feather <span class="val" id="valCkFeather">14</span>
+            <input id="ckFeather" type="range" min="0" max="60" step="1" value="14">
+          </label>
+          <label class="field">Despill <span class="val" id="valCkDespill">25</span>
+            <input id="ckDespill" type="range" min="0" max="100" step="1" value="25">
+          </label>
+        </div>
+
+        <div class="switch-row">
+          <span>Hanya Tepi Luar (Flood Fill — Lindungi Putih Dalam)</span>
+          <input id="ckFloodFill" type="checkbox" checked>
+        </div>
+        <div class="switch-row">
+          <span>Auto-Crop Transparan</span>
+          <input id="ckAutoCrop" type="checkbox" checked>
+        </div>
+
+        <div class="row">
+          <button id="ckApplyBtn" class="btn-ok">✓ Terapkan & Pasang ke Adegan</button>
+          <button id="ckDeleteAssetBtn" class="btn-danger" style="flex:0 0 auto;">🗑</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Pustaka Aset</div>
+        <div class="asset-grid" id="assetGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Checklist Slot Adegan</div>
+        <div class="slot-list" id="slotChecklist"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AUDIO & EKSPOR -->
+    <section id="tab-audio" class="tab-pane">
+      <div class="card">
+        <div class="card-title">Suara Narasi (Upload / Rekam Langsung)</div>
+        <div class="row">
+          <button id="uploadAudioBtn" class="btn-info">🎵 Upload File Audio</button>
+          <button id="recordMicBtn" class="btn-danger">● Rekam Mikrofon</button>
+          <input id="uploadAudioInput" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm" hidden>
+        </div>
+        <p class="hint" id="audioStatusText">Belum ada audio terpasang. Kamu tetap bisa memutar preview animasi atau mengunggah rekaman (.mp3 / .m4a / .wav).</p>
+        <audio id="audioPlayer" controls style="width:100%; display:none;"></audio>
+        <div class="row">
+          <button id="syncDurationBtn" class="btn-ok" disabled>⏱ Sesuaikan Durasi Adegan ke Audio</button>
+          <button id="clearAudioBtn" class="btn-sm" style="flex:0 0 auto;" disabled>Hapus</button>
+        </div>
+        <div class="grid-2">
+          <label class="field">Volume Audio <span class="val" id="valAudioVol">100%</span>
+            <input id="audioVol" type="range" min="0" max="1" step="0.05" value="1">
+          </label>
+          <div class="switch-row" style="padding-top:16px;">
+            <span>Gerak Mulut dari Volume</span>
+            <input id="audioMouthToggle" type="checkbox" checked>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Export Video WebM (9:16 • 720×1280)</div>
+        <p class="hint">Rekaman berjalan <b>real-time</b> (video 60 dtk butuh ±60 dtk). Biarkan tab terbuka dan layar HP tetap menyala. Subtitle karaoke, kapsul label, dan audio ikut tertanam ke file WebM.</p>
+
+        <div class="grid-2">
+          <label class="field">Target FPS
+            <select id="exportFps">
+              <option value="24" selected>24 FPS (Ringan & Mulus)</option>
+              <option value="30">30 FPS (Lebih Halus)</option>
+            </select>
+          </label>
+          <label class="field">Nama File
+            <input id="exportFileName" type="text" value="asal-mula-stapler">
+          </label>
+        </div>
+
+        <div class="row">
+          <button id="startExportBtn" class="btn-primary">🎬 Export WebM</button>
+          <button id="cancelExportBtn" class="btn-danger" disabled style="flex:0 0 auto;">Batal</button>
+        </div>
+
+        <div class="progress-wrap"><div class="progress-fill" id="exportProgressBar"></div></div>
+        <p class="hint" id="exportStatusText">Siap mengekspor.</p>
+
+        <div id="exportResultBox" style="display:none; flex-direction:column; gap:8px;">
+          <video id="exportPreviewVideo" class="export-video" controls playsinline></video>
+          <a id="downloadWebmLink" class="btn-ok" style="text-decoration:none; padding:10px; border-radius:10px; text-align:center; font-weight:700;">⬇️ Unduh File .webm</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PROYEK -->
+    <section id="tab-project" class="tab-pane">
+      <div class="card">
+        <div class="card-title">Manajemen Proyek (IndexedDB)</div>
+        <label class="field">Judul Proyek
+          <input id="projTitleInput" type="text">
+        </label>
+        <div class="row">
+          <button id="saveProjectBtn" class="btn-ok">💾 Simpan Lokal</button>
+          <button id="resetDemoBtn" class="btn-sm">↺ Reset Demo Stapler</button>
+        </div>
+        <p class="hint" id="storageStatusText">Penyimpanan siap.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Import / Export JSON Storyboard</div>
+        <div class="grid-2">
+          <button id="exportJsonBtn" class="btn-info">📤 Export JSON</button>
+          <button id="importJsonBtn" class="btn-sm">📥 Import File JSON</button>
+        </div>
+        <button id="openPasteJsonBtn">📋 Tempel Teks JSON (Modal Pintar)</button>
+        <input id="importJsonInput" type="file" accept=".json,application/json,text/plain" hidden>
+        <div class="switch-row">
+          <span>Sertakan gambar base64 saat Export JSON</span>
+          <input id="exportIncludeImages" type="checkbox">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Pecah Naskah Otomatis ke Adegan</div>
+        <p class="hint">Tempel naskah baru (berbasis aturan/kata kunci sederhana, tanpa API berbayar) untuk membuat draf storyboard topik asal mula apa saja.</p>
+        <textarea id="autoScriptInput" placeholder="Contoh: Pernah kepikiran asal mula resleting? Dulu baju cuma pakai kancing..."></textarea>
+        <button id="autoSplitScriptBtn" class="btn-primary">✨ Buat Adegan dari Naskah</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- MODAL PASTE JSON -->
+<div id="pasteJsonModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="card-title">
+      <span>Tempel JSON Storyboard</span>
+      <button id="closePasteModalBtn" class="btn-sm">✕</button>
+    </div>
+    <p class="hint">Otomatis membersihkan tanda blok kode <code>```json ... ```</code> jika disalin dari chat.</p>
+    <textarea id="pasteJsonText" style="min-height:180px; font-family:monospace; font-size:12px;" placeholder='{"title":"...","scenes":[...]}'></textarea>
+    <div class="row">
+      <button id="confirmPasteJsonBtn" class="btn-ok">Impor Sekarang</button>
+      <button id="cancelPasteJsonBtn">Batal</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+   * KONSTANTA & PRESET
+   * =======================================================*/
+  const W = 720, H = 1280;
+  const DB_NAME = 'stickman_studio_25d_db';
+  const DB_STORE = 'projects';
+  const DB_KEY = 'current_project';
+
+  const ROOMS = [
+    { id: 'meja_modern', label: 'Meja Modern', wallTop: '#d7e3ee', wallBot: '#467b87', floor: '#c9a67c', accent: '#2c3e50' },
+    { id: 'bengkel_klasik', label: 'Bengkel Klasik', wallTop: '#e8d7be', wallBot: '#7d5a3b', floor: '#8d6545', accent: '#3d2817' },
+    { id: 'panggung_pedestal', label: 'Panggung Pedestal', wallTop: '#242b47', wallBot: '#15192b', floor: '#2f3858', accent: '#ff6b3d' },
+    { id: 'arsip_pustaka', label: 'Arsip & Pustaka', wallTop: '#dfd3b7', wallBot: '#6c5a44', floor: '#9c7852', accent: '#4b3b2a' },
+    { id: 'lantai_pabrik', label: 'Lantai Pabrik', wallTop: '#cfd6dc', wallBot: '#566470', floor: '#7d8891', accent: '#d98a2b' },
+    { id: 'dapur_makan', label: 'Dapur / Makan', wallTop: '#f5e8d0', wallBot: '#529b92', floor: '#dfd2be', accent: '#b85042' },
+    { id: 'jalanan_kota', label: 'Jalanan Kota', wallTop: '#8cc7f0', wallBot: '#b8d7e8', floor: '#5f6570', accent: '#f39c12' },
+    { id: 'taman_terbuka', label: 'Taman Terbuka', wallTop: '#80ccf7', wallBot: '#b5e8ff', floor: '#65a852', accent: '#3f7c34' }
+  ];
+
+  const CAMERAS = [
+    { id: 'hook_zoom', label: 'Hook Zoom' },
+    { id: 'static_dialog', label: 'Static Dialog' },
+    { id: 'orbit_hero', label: 'Orbit Hero' },
+    { id: 'pan_timeline', label: 'Pan Timeline' },
+    { id: 'wide_reveal', label: 'Wide Reveal' },
+    { id: 'low_angle', label: 'Low Angle' }
+  ];
+
+  const ACTIONS = [
+    { id: 'idle', label: 'Idle (Santai)' },
+    { id: 'walking', label: 'Walking (Berjalan)' },
+    { id: 'running', label: 'Running (Berlari)' },
+    { id: 'talking', label: 'Talking (Bicara)' },
+    { id: 'pointing', label: 'Pointing (Menunjuk)' },
+    { id: 'explaining', label: 'Explaining (Menjelaskan)' },
+    { id: 'thinking', label: 'Thinking (Berpikir)' },
+    { id: 'waving', label: 'Waving (Melambai)' },
+    { id: 'jumping', label: 'Jumping (Melompat)' },
+    { id: 'sitting', label: 'Sitting (Duduk)' }
+  ];
+
+  const EXPRESSIONS = [
+    { id: 'neutral', label: 'Neutral' },
+    { id: 'happy', label: 'Happy (Senang)' },
+    { id: 'sad', label: 'Sad (Sedih)' },
+    { id: 'confused', label: 'Confused (Bingung)' },
+    { id: 'surprised', label: 'Surprised (Kaget)' },
+    { id: 'angry', label: 'Angry (Kesal)' },
+    { id: 'thinking', label: 'Thinking (Mikir)' },
+    { id: 'serious', label: 'Serious (Serius)' }
+  ];
+
+  const BUILTIN_PROPS = [
+    { id: 'none', label: '— Tanpa Prop —' },
+    { id: 'hook_tanya', label: '[Bawaan] Tumpukan Kertas + ?' },
+    { id: 'kertas_tali', label: '[Bawaan] Kertas Tali & Segel' },
+    { id: 'stapler_raja', label: '[Bawaan] Stapler Emas Kerajaan' },
+    { id: 'stapler_kuno', label: '[Bawaan] Stapler Kuningan Antik' },
+    { id: 'mesin_kawat', label: '[Bawaan] Mesin Penekan Kawat' },
+    { id: 'stapler_modern', label: '[Bawaan] Stapler Biru Modern' },
+    { id: 'cta_komentar', label: '[Bawaan] Balon Tulis Komentar' },
+    { id: 'tanda_tanya', label: '[Bawaan] Tanda Tanya Besar' }
+  ];
+
+  function createDemoProject() {
+    return {
+      title: 'Asal Mula Stapler',
+      character: {
+        hairStyle: 'pendek',
+        shirtPattern: 'kerah',
+        skinColor: '#f0c49b',
+        hairColor: '#1f222c',
+        shirtColor: '#2d76d2',
+        accentColor: '#f2c14e',
+        glasses: false,
+        flip: false,
+        offsetX: 0,
+        scale: 1
+      },
+      assets: {},
+      scenes: [
+        {
+          id: 'sc1', slotId: 's1_hook', duration: 6,
+          badge: 'ASAL MULA STAPLER',
+          text: 'Pernah kepikiran nggak, sebelum ada stapler, orang dulu nyatuin tumpukan kertas pakai apa?',
+          room: 'meja_modern', camera: 'hook_zoom', action: 'waving', expression: 'surprised',
+          prop1: 'hook_tanya', prop2: 'none', compareMode: false, propOutline: true,
+          propScale: 1.0, propX: 0.0, propY: 0.0
+        },
+        {
+          id: 'sc2', slotId: 's2_kertas_tali', duration: 7,
+          badge: 'CARA LAMA',
+          text: 'Dulu mereka pakai tali, peniti, atau lilin segel. Ribet, lama, dan gampang berantakan!',
+          room: 'arsip_pustaka', camera: 'pan_timeline', action: 'thinking', expression: 'confused',
+          prop1: 'kertas_tali', prop2: 'none', compareMode: false, propOutline: true,
+          propScale: 1.0, propX: 0.0, propY: 0.0
+        },
+        {
+          id: 'sc3', slotId: 's3_stapler_raja', duration: 8,
+          badge: 'ERA RAJA PRANCIS',
+          text: 'Cikal bakal stapler konon muncul di era kerajaan Prancis — dibuat khusus untuk menyatukan dokumen resmi milik raja.',
+          room: 'panggung_pedestal', camera: 'orbit_hero', action: 'explaining', expression: 'surprised',
+          prop1: 'stapler_raja', prop2: 'none', compareMode: false, propOutline: true,
+          propScale: 1.05, propX: 0.0, propY: 0.0
+        },
+        {
+          id: 'sc4', slotId: 's4_stapler_antik', duration: 7,
+          badge: 'BARANG MEWAH',
+          text: 'Bedanya, desain awalnya masih mewah penuh hiasan logam, belum dibuat massal buat rakyat biasa.',
+          room: 'panggung_pedestal', camera: 'low_angle', action: 'talking', expression: 'serious',
+          prop1: 'stapler_kuno', prop2: 'none', compareMode: false, propOutline: true,
+          propScale: 1.05, propX: 0.0, propY: 0.0
+        },
+        {
+          id: 'sc5', slotId: 's5_mesin_kawat', duration: 9,
+          badge: 'ERA PERKANTORAN',
+          text: 'Saat dunia perkantoran makin ramai kertas, para penemu mulai menciptakan mesin penekan kawat agar pekerjaan jauh lebih cepat.',
+          room: 'lantai_pabrik', camera: 'wide_reveal', action: 'pointing', expression: 'happy',
+          prop1: 'mesin_kawat', prop2: 'none', compareMode: false, propOutline: true,
+          propScale: 1.0, propX: 0.0, propY: 0.0
+        },
+        {
+          id: 'sc6', slotId: 's6_kendala_kawat', duration: 8,
+          badge: 'KENDALA AWAL',
+          text: 'Tapi versi awalnya masih ribet: ukurannya kaku dan kawat isinya harus dimasukkan satu per satu.',
+          room: 'bengkel_klasik', camera: 'static_dialog', action: 'thinking', expression: 'confused',
+          prop1: 'mesin_kawat', prop2: 'stapler_kuno', compareMode: true, propOutline: true,
+          propScale: 0.95, propX: 0.0, propY: 0.0
+        },
+        {
+          id: 'sc7', slotId: 's7_stapler_modern', duration: 8,
+          badge: 'DESAIN MODERN',
+          text: 'Barulah muncul desain modern dengan rel isi ulang dari atas. Sekali tekan, langsung rapi — jadi benda wajib sampai sekarang.',
+          room: 'meja_modern', camera: 'orbit_hero', action: 'explaining', expression: 'happy',
+          prop1: 'stapler_modern', prop2: 'stapler_kuno', compareMode: true, propOutline: true,
+          propScale: 1.0, propX: 0.0, propY: 0.0
+        },
+        {
+          id: 'sc8', slotId: 's8_cta_komentar', duration: 7,
+          badge: 'NEXT TOPIK?',
+          text: 'Dari benda kecil, ternyata ceritanya panjang ya. Next, bahas asal mula benda apa lagi? Tulis di komentar!',
+          room: 'taman_terbuka', camera: 'hook_zoom', action: 'waving', expression: 'happy',
+          prop1: 'cta_komentar', prop2: 'none', compareMode: false, propOutline: true,
+          propScale: 1.1, propX: 0.0, propY: 0.05
+        }
+      ]
+    };
+  }
+
+  /* =========================================================
+   * STATE GLOBAL
+   * =======================================================*/
+  let project = createDemoProject();
+  let currentSceneIdx = 0;
+  let currentTime = 0;
+  let isPlaying = false;
+  let showSafeZones = false;
+  let renderEngine = '2d'; // '3d' or '2d'
+  let threeReady = false;
+  let threeAttempted = false;
+  let threeFailed = false;
+  let lastFrameTs = 0;
+  let blinkTimer = 0;
+  let mouthOpenLevel = 0;
+  let selectedCkAssetId = null;
+
+  // Audio state
+  const audioEl = document.getElementById('audioPlayer');
+  let audioObjectUrl = null;
+  let audioDuration = 0;
+  let audioCtx = null;
+  let audioSourceNode = null;
+  let audioGainNode = null;
+  let audioAnalyser = null;
+  let audioExportDest = null;
+  let audioFreqBuf = null;
+  let micRecorder = null;
+  let micStream = null;
+  let micChunks = [];
+
+  // Export state
+  let isExporting = false;
+  let exportRecorder = null;
+  let exportChunks = [];
+  let exportStartWall = 0;
+  let exportWakeLock = null;
+  let exportPreviewUrl = null;
+
+  // Image caches
+  const processedImgCache = new Map(); // assetId -> HTMLImageElement
+  const builtinPropCache = new Map();  // propId -> HTMLCanvasElement
+
+  // Offscreen canvases
+  const compositeCanvas = document.getElementById('compositeCanvas');
+  const ctx = compositeCanvas.getContext('2d');
+  const bgCanvas = document.createElement('canvas');
+  bgCanvas.width = W; bgCanvas.height = H;
+  const bgCtx = bgCanvas.getContext('2d');
+  const charCanvas = document.createElement('canvas');
+  charCanvas.width = 480; charCanvas.height = 640;
+  const charCtx = charCanvas.getContext('2d');
+  const propCompCanvas = document.createElement('canvas');
+  propCompCanvas.width = 512; propCompCanvas.height = 512;
+  const propCompCtx = propCompCanvas.getContext('2d');
+
+  // Three.js objects
+  let tRenderer = null, tScene = null, tCamera = null;
+  let tRoomGroup = null, tBuiltRoomId = null;
+  let tCharMesh = null, tCharTex = null;
+  let tPropMesh = null, tPropTex = null;
+  let tWebglCanvas = null;
+
+  /* =========================================================
+   * UTILITAS & TOAST
+   * =======================================================*/
+  let toastTimer = null;
+  function showToast(msg, ms = 2800) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function totalDuration() {
+    return Math.max(1, project.scenes.reduce((s, sc) => s + (parseFloat(sc.duration) || 5), 0));
+  }
+
+  function getSceneAtTime(t) {
+    let acc = 0;
+    for (let i = 0; i < project.scenes.length; i++) {
+      const dur = Math.max(0.5, parseFloat(project.scenes[i].duration) || 5);
+      if (t < acc + dur || i === project.scenes.length - 1) {
+        return { index: i, scene: project.scenes[i], localT: Math.max(0, t - acc), dur, start: acc };
+      }
+      acc += dur;
+    }
+    return { index: 0, scene: project.scenes[0], localT: 0, dur: 5, start: 0 };
+  }
+
+  function getSceneStartTime(idx) {
+    let acc = 0;
+    for (let i = 0; i < idx; i++) acc += Math.max(0.5, parseFloat(project.scenes[i].duration) || 5);
+    return acc;
+  }
+
+  function getRoomDef(id) {
+    return ROOMS.find(r => r.id === id) || ROOMS[0];
+  }
+
+  function fmtSec(s) {
+    const v = Math.max(0, s);
+    return v.toFixed(1).padStart(4, '0');
+  }
+
+  function uid(prefix = 'id') {
+    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  /* =========================================================
+   * INDEXEDDB STORAGE
+   * =======================================================*/
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error('No IDB'));
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  let saveTimer = null;
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveProjectToDB(false), 600);
+  }
+
+  async function saveProjectToDB(notify = true) {
+    try {
+      const db = await openDB();
+      await new Promise((res, rej) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(project, DB_KEY);
+        tx.oncomplete = res;
+        tx.onerror = () => rej(tx.error);
+      });
+      const st = document.getElementById('storageStatusText');
+      if (st) st.textContent = `Tersimpan di IndexedDB (${new Date().toLocaleTimeString('id-ID')}).`;
+      if (notify) showToast('Proyek tersimpan di perangkat.');
+    } catch (e) {
+      try {
+        const slim = { ...project, assets: {} };
+        localStorage.setItem('stickman_25d_fallback', JSON.stringify(slim));
+        if (notify) showToast('Tersimpan di localStorage (tanpa aset gambar besar).');
+      } catch (e2) {
+        if (notify) showToast('Gagal menyimpan proyek lokal.');
+      }
+    }
+  }
+
+  async function loadProjectFromDB() {
+    try {
+      const db = await openDB();
+      const saved = await new Promise((res, rej) => {
+        const tx = db.transaction(DB_STORE, 'readonly');
+        const rq = tx.objectStore(DB_STORE).get(DB_KEY);
+        rq.onsuccess = () => res(rq.result);
+        rq.onerror = () => rej(rq.error);
+      });
+      if (saved && Array.isArray(saved.scenes) && saved.scenes.length) {
+        project = normalizeProject(saved);
+        await rebuildAssetImages();
+        const st = document.getElementById('storageStatusText');
+        if (st) st.textContent = `Memuat proyek tersimpan (${project.scenes.length} adegan, ${Object.keys(project.assets).length} aset).`;
+        return true;
+      }
+    } catch (e) {
+      try {
+        const raw = localStorage.getItem('stickman_25d_fallback');
+        if (raw) {
+          project = normalizeProject(JSON.parse(raw));
+          return true;
+        }
+      } catch (_) {}
+    }
+    return false;
+  }
+
+  function normalizeProject(raw) {
+    const base = createDemoProject();
+    const out = {
+      title: String(raw.title || base.title),
+      character: { ...base.character, ...(raw.character || {}) },
+      assets: (raw.assets && typeof raw.assets === 'object') ? raw.assets : {},
+      scenes: []
+    };
+    const arr = Array.isArray(raw.scenes) && raw.scenes.length ? raw.scenes : base.scenes;
+    out.scenes = arr.map((s, i) => ({
+      id: String(s.id || `sc${i + 1}`),
+      slotId: String(s.slotId || `s${i + 1}_prop`),
+      duration: Math.max(1, Math.min(30, parseFloat(s.duration) || 6)),
+      badge: String(s.badge || ''),
+      text: String(s.text || ''),
+      room: ROOMS.some(r => r.id === s.room) ? s.room : 'meja_modern',
+      camera: CAMERAS.some(c => c.id === s.camera) ? s.camera : 'hook_zoom',
+      action: ACTIONS.some(a => a.id === s.action) ? s.action : 'talking',
+      expression: EXPRESSIONS.some(e => e.id === s.expression) ? s.expression : 'neutral',
+      prop1: String(s.prop1 || 'tanda_tanya'),
+      prop2: String(s.prop2 || 'none'),
+      compareMode: Boolean(s.compareMode),
+      propOutline: s.propOutline !== false,
+      propScale: Math.max(0.4, Math.min(2.0, parseFloat(s.propScale) || 1)),
+      propX: Math.max(-0.8, Math.min(0.8, parseFloat(s.propX) || 0)),
+      propY: Math.max(-0.4, Math.min(0.6, parseFloat(s.propY) || 0))
+    }));
+    return out;
+  }
+
+  function loadImg(src) {
+    return new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = rej;
+      img.src = src;
+    });
+  }
+
+  async function rebuildAssetImages() {
+    processedImgCache.clear();
+    for (const [id, asset] of Object.entries(project.assets)) {
+      const src = asset.processedDataUrl || asset.origDataUrl;
+      if (src) {
+        try {
+          const img = await loadImg(src);
+          processedImgCache.set(id, img);
+        } catch (_) {}
+      }
+    }
+  }
+
+  /* =========================================================
+   * BUILT-IN PROCEDURAL CARTOON PROPS (FALLBACK RAPI)
+   * =======================================================*/
+  function roundRect(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  function getBuiltinPropCanvas(propId) {
+    if (builtinPropCache.has(propId)) return builtinPropCache.get(propId);
+    const cv = document.createElement('canvas');
+    cv.width = 400; cv.height = 400;
+    const c = cv.getContext('2d');
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    const INK = '#141414';
+
+    const drawPaper = (x, y, w, h, rot, fill = '#f8f2e2') => {
+      c.save(); c.translate(x, y); c.rotate(rot);
+      c.fillStyle = fill; c.strokeStyle = INK; c.lineWidth = 7;
+      roundRect(c, -w / 2, -h / 2, w, h, 8); c.fill(); c.stroke();
+      c.strokeStyle = '#9aa0a6'; c.lineWidth = 4;
+      for (let i = -2; i <= 2; i++) {
+        c.beginPath(); c.moveTo(-w * 0.34, i * 16); c.lineTo(w * (i === 2 ? 0.1 : 0.34), i * 16); c.stroke();
+      }
+      c.restore();
+    };
+
+    if (propId === 'hook_tanya') {
+      drawPaper(190, 290, 210, 125, -0.14);
+      drawPaper(215, 265, 210, 125, 0.11, '#fff9ed');
+      drawPaper(198, 240, 210, 120, -0.05, '#ffffff');
+      c.font = '900 170px Arial Black, sans-serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = 18; c.strokeStyle = INK; c.strokeText('?', 205, 132);
+      c.fillStyle = '#ffc13b'; c.fillText('?', 205, 132);
+    } else if (propId === 'kertas_tali') {
+      drawPaper(200, 225, 235, 175, -0.06, '#efe2c3');
+      drawPaper(205, 215, 235, 170, 0.04, '#f7ecd3');
+      // Tali silang
+      c.strokeStyle = INK; c.lineWidth = 22;
+      c.beginPath(); c.moveTo(90, 215); c.lineTo(315, 215); c.moveTo(205, 125); c.lineTo(205, 305); c.stroke();
+      c.strokeStyle = '#b48048'; c.lineWidth = 12;
+      c.beginPath(); c.moveTo(90, 215); c.lineTo(315, 215); c.moveTo(205, 125); c.lineTo(205, 305); c.stroke();
+      // Lilin segel merah
+      c.fillStyle = '#d93829'; c.strokeStyle = INK; c.lineWidth = 7;
+      c.beginPath(); c.arc(285, 240, 36, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#f25c4d';
+      c.beginPath(); c.arc(285, 240, 22, 0, Math.PI * 2); c.fill();
+      // Peniti emas
+      c.strokeStyle = INK; c.lineWidth = 16;
+      roundRect(c, 140, 145, 95, 34, 17); c.stroke();
+      c.strokeStyle = '#e0be53'; c.lineWidth = 8;
+      roundRect(c, 140, 145, 95, 34, 17); c.stroke();
+    } else if (propId === 'stapler_raja') {
+      // Bantal beludru merah
+      c.fillStyle = '#9e1c2e'; c.strokeStyle = INK; c.lineWidth = 9;
+      roundRect(c, 45, 225, 310, 125, 42); c.fill(); c.stroke();
+      c.strokeStyle = '#f0c44d'; c.lineWidth = 6;
+      roundRect(c, 62, 242, 276, 91, 30); c.stroke();
+      // Badan stapler emas
+      c.fillStyle = '#f0b937'; c.strokeStyle = INK; c.lineWidth = 9;
+      roundRect(c, 92, 228, 216, 46, 12); c.fill(); c.stroke();
+      c.fillStyle = '#ffd55c';
+      c.beginPath();
+      c.moveTo(95, 190); c.lineTo(295, 165); c.lineTo(310, 232); c.lineTo(250, 232);
+      c.lineTo(245, 200); c.lineTo(145, 208); c.lineTo(145, 230); c.lineTo(92, 230); c.closePath();
+      c.fill(); c.stroke();
+      // Mahkota
+      c.fillStyle = '#ffcb38';
+      c.beginPath(); c.moveTo(150, 172); c.lineTo(142, 108); c.lineTo(176, 134); c.lineTo(200, 92);
+      c.lineTo(224, 134); c.lineTo(258, 108); c.lineTo(250, 172); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#e63946'; c.beginPath(); c.arc(200, 148, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#38b6ff'; c.beginPath(); c.arc(170, 152, 7, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(230, 152, 7, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else if (propId === 'stapler_kuno') {
+      // Alas kayu
+      c.fillStyle = '#8b5732'; c.strokeStyle = INK; c.lineWidth = 9;
+      roundRect(c, 50, 255, 300, 56, 10); c.fill(); c.stroke();
+      // Badan besi gelap
+      c.fillStyle = '#4e555e';
+      roundRect(c, 85, 224, 230, 38, 10); c.fill(); c.stroke();
+      // Lengan kuningan
+      c.fillStyle = '#d3a84a';
+      c.beginPath(); c.moveTo(95, 165); c.lineTo(295, 180); c.lineTo(295, 228); c.lineTo(95, 220); c.closePath(); c.fill(); c.stroke();
+      // Tombol tekan besar
+      c.fillStyle = '#e6be63';
+      roundRect(c, 98, 122, 68, 44, 18); c.fill(); c.stroke();
+      roundRect(c, 120, 160, 24, 18, 4); c.fill(); c.stroke();
+    } else if (propId === 'mesin_kawat') {
+      c.fillStyle = '#5c6672'; c.strokeStyle = INK; c.lineWidth = 9;
+      roundRect(c, 55, 265, 290, 54, 10); c.fill(); c.stroke();
+      // Rangka C besi
+      c.fillStyle = '#737f8c';
+      c.beginPath(); c.moveTo(100, 266); c.lineTo(100, 150); c.lineTo(270, 150);
+      c.lineTo(270, 266); c.lineTo(212, 266); c.lineTo(212, 198); c.lineTo(155, 198); c.lineTo(155, 266); c.closePath();
+      c.fill(); c.stroke();
+      // Tuas panjang
+      c.strokeStyle = INK; c.lineWidth = 24;
+      c.beginPath(); c.moveTo(125, 150); c.lineTo(315, 76); c.stroke();
+      c.strokeStyle = '#a4b0be'; c.lineWidth = 11;
+      c.beginPath(); c.moveTo(125, 150); c.lineTo(315, 76); c.stroke();
+      // Pegangan kayu
+      c.strokeStyle = '#8b5732'; c.lineWidth = 18;
+      c.beginPath(); c.moveTo(270, 93); c.lineTo(322, 74); c.stroke();
+      // Gulungan kawat
+      c.fillStyle = '#c29258';
+      c.beginPath(); c.arc(285, 224, 34, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#d8dee6';
+      c.beginPath(); c.arc(285, 224, 14, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else if (propId === 'stapler_modern') {
+      // Kertas rapi + kotak staples kecil
+      drawPaper(300, 290, 110, 74, 0.14, '#ffffff');
+      c.fillStyle = '#f2c14e'; c.strokeStyle = INK; c.lineWidth = 6;
+      roundRect(c, 225, 275, 86, 48, 6); c.fill(); c.stroke();
+      // Base
+      c.fillStyle = '#253147'; c.strokeStyle = INK; c.lineWidth = 9;
+      roundRect(c, 50, 228, 250, 44, 14); c.fill(); c.stroke();
+      // Rel perak
+      c.fillStyle = '#d4dde8';
+      roundRect(c, 74, 178, 200, 32, 8); c.fill(); c.stroke();
+      // Lengan atas biru modern
+      c.fillStyle = '#2b7de0';
+      c.beginPath(); c.moveTo(58, 155); c.quadraticCurveTo(165, 92, 298, 158);
+      c.lineTo(298, 226); c.lineTo(250, 226); c.lineTo(246, 176); c.lineTo(58, 184); c.closePath();
+      c.fill(); c.stroke();
+      // Grip hitam
+      c.fillStyle = '#2e3440';
+      roundRect(c, 58, 128, 92, 34, 14); c.fill(); c.stroke();
+    } else if (propId === 'cta_komentar') {
+      // Balon ucapan
+      c.fillStyle = '#ffffff'; c.strokeStyle = INK; c.lineWidth = 10;
+      roundRect(c, 36, 118, 328, 196, 56); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(118, 304); c.lineTo(95, 355); c.lineTo(168, 310); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = '#ffffff'; c.fillRect(110, 290, 62, 24);
+      // Teks CTA
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '900 44px Arial Black, sans-serif';
+      c.lineWidth = 12; c.strokeStyle = '#ff6b3d';
+      c.strokeText('TULIS DI', 200, 182);
+      c.strokeText('KOMENTAR!', 200, 240);
+      c.fillStyle = '#141414';
+      c.fillText('TULIS DI', 200, 182);
+      c.fillText('KOMENTAR!', 200, 240);
+      // Bintang kecil
+      c.fillStyle = '#ffc13b'; c.strokeStyle = INK; c.lineWidth = 5;
+      c.beginPath(); c.arc(72, 102, 18, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(328, 96, 14, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else if (propId === 'tanda_tanya') {
+      c.font = '900 260px Arial Black, sans-serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = 24; c.strokeStyle = INK; c.strokeText('?', 200, 210);
+      c.fillStyle = '#ffc13b'; c.fillText('?', 200, 210);
+    }
+
+    builtinPropCache.set(propId, cv);
+    return cv;
+  }
+
+  function resolvePropDrawable(propId) {
+    if (!propId || propId === 'none') return null;
+    if (propId.startsWith('asset:')) {
+      const aid = propId.slice(6);
+      return processedImgCache.get(aid) || null;
+    }
+    return getBuiltinPropCanvas(propId);
+  }
+
+  /* =========================================================
+   * CHROMA KEY ENGINE (NON-DESTRUKTIF + FLOOD FILL TEPI LUAR)
+   * =======================================================*/
+  function sampleCornerColor(data, w, h) {
+    const pts = [
+      [2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3],
+      [Math.floor(w / 2), 2], [2, Math.floor(h / 2)], [w - 3, Math.floor(h / 2)]
+    ];
+    let r = 0, g = 0, b = 0, n = 0;
+    for (const [x, y] of pts) {
+      const i = (Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))) * 4;
+      r += data[i]; g += data[i + 1]; b += data[i + 2]; n++;
+    }
+    return { r: Math.round(r / n), g: Math.round(g / n), b: Math.round(b / n) };
+  }
+
+  async function processChromaKey(origDataUrl, opts) {
+    const img = await loadImg(origDataUrl);
+    const maxDim = 640;
+    let tw = img.width, th = img.height;
+    if (Math.max(tw, th) > maxDim) {
+      const s = maxDim / Math.max(tw, th);
+      tw = Math.max(1, Math.round(tw * s));
+      th = Math.max(1, Math.round(th * s));
+    }
+    const cv = document.createElement('canvas');
+    cv.width = tw; cv.height = th;
+    const c = cv.getContext('2d', { willReadFrequently: true });
+    c.drawImage(img, 0, 0, tw, th);
+    const id = c.getImageData(0, 0, tw, th);
+    const d = id.data;
+
+    let key = opts.keyColor;
+    if (!key) key = sampleCornerColor(d, tw, th);
+
+    const tol = Number(opts.tolerance ?? 38);
+    const feather = Number(opts.feather ?? 14);
+    const despill = Number(opts.despill ?? 25) / 100;
+    const flood = opts.floodFill !== false;
+    const crop = opts.autoCrop !== false;
+
+    const colorDist = (i) => {
+      const dr = d[i] - key.r;
+      const dg = d[i + 1] - key.g;
+      const db = d[i + 2] - key.b;
+      return Math.sqrt(dr * dr + dg * dg + db * db);
+    };
+
+    const totalPx = tw * th;
+    const isBgMask = new Uint8Array(totalPx);
+
+    if (flood) {
+      // BFS dari seluruh piksel pinggir gambar agar putih di dalam objek terlindungi
+      const q = new Int32Array(totalPx);
+      let head = 0, tail = 0;
+      const pushIf = (x, y) => {
+        const p = y * tw + x;
+        if (isBgMask[p]) return;
+        const dist = colorDist(p * 4);
+        if (dist <= tol + feather) {
+          isBgMask[p] = 1;
+          q[tail++] = p;
+        }
+      };
+      for (let x = 0; x < tw; x++) { pushIf(x, 0); pushIf(x, th - 1); }
+      for (let y = 0; y < th; y++) { pushIf(0, y); pushIf(tw - 1, y); }
+      while (head < tail) {
+        const p = q[head++];
+        const x = p % tw;
+        const y = (p - x) / tw;
+        if (x > 0) pushIf(x - 1, y);
+        if (x < tw - 1) pushIf(x + 1, y);
+        if (y > 0) pushIf(x, y - 1);
+        if (y < th - 1) pushIf(x, y + 1);
+      }
+      for (let p = 0; p < totalPx; p++) {
+        const i = p * 4;
+        if (isBgMask[p]) {
+          const dist = colorDist(i);
+          if (dist <= tol) {
+            d[i + 3] = 0;
+          } else {
+            const f = Math.min(1, Math.max(0, (dist - tol) / Math.max(1, feather)));
+            d[i + 3] = Math.round(d[i + 3] * f);
+            // Despill ringan di tepi semi-transparan
+            if (despill > 0) {
+              const mix = (1 - f) * despill;
+              if (key.g > key.r + 30 && key.g > key.b + 30) {
+                d[i + 1] = Math.max(0, Math.round(d[i + 1] - (d[i + 1] - Math.max(d[i], d[i + 2])) * mix));
+              } else {
+                d[i] = Math.round(d[i] * (1 - mix * 0.25));
+                d[i + 1] = Math.round(d[i + 1] * (1 - mix * 0.25));
+                d[i + 2] = Math.round(d[i + 2] * (1 - mix * 0.25));
+              }
+            }
+          }
+        }
+      }
+    } else {
+      for (let p = 0; p < totalPx; p++) {
+        const i = p * 4;
+        const dist = colorDist(i);
+        if (dist <= tol) {
+          d[i + 3] = 0;
+        } else if (dist <= tol + feather) {
+          const f = (dist - tol) / Math.max(1, feather);
+          d[i + 3] = Math.round(d[i + 3] * f);
+        }
+      }
+    }
+
+    c.putImageData(id, 0, 0);
+
+    // Auto-crop area transparan
+    if (crop) {
+      let minX = tw, minY = th, maxX = -1, maxY = -1;
+      for (let y = 0; y < th; y++) {
+        for (let x = 0; x < tw; x++) {
+          if (d[(y * tw + x) * 4 + 3] > 24) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX >= minX && maxY >= minY) {
+        const pad = 8;
+        minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+        maxX = Math.min(tw - 1, maxX + pad); maxY = Math.min(th - 1, maxY + pad);
+        const cw = maxX - minX + 1, ch = maxY - minY + 1;
+        const out = document.createElement('canvas');
+        out.width = cw; out.height = ch;
+        out.getContext('2d').drawImage(cv, minX, minY, cw, ch, 0, 0, cw, ch);
+        return { dataUrl: out.toDataURL('image/png'), keyColor: key };
+      }
+    }
+    return { dataUrl: cv.toDataURL('image/png'), keyColor: key };
+  }
+
+  /* =========================================================
+   * RENDER KARAKTER KARTUN CHUNKY (2.5D BER-OUTLINE TEBAL)
+   * =======================================================*/
+  function drawCharacterToCanvas(c, cfg, action, expression, t, isBlink, mouthOpen) {
+    const cw = c.canvas.width, ch = c.canvas.height;
+    c.clearRect(0, 0, cw, ch);
+    c.save();
+    c.translate(cw / 2, ch - 46);
+    if (cfg.flip) c.scale(-1, 1);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    const INK = '#141414';
+
+    // Parameter animasi prosedural
+    let bob = Math.sin(t * 3.2) * 4;
+    let bodyTilt = Math.sin(t * 1.8) * 0.025;
+    let headTilt = Math.sin(t * 2.1) * 0.04;
+    let lArm = -0.35, lFore = -0.25, rArm = 0.35, rFore = 0.25;
+    let lLeg = 0.06, lShin = 0, rLeg = -0.06, rShin = 0;
+    let seatShift = 0;
+
+    switch (action) {
+      case 'walking': {
+        const w = Math.sin(t * 7.5);
+        bob = Math.abs(Math.cos(t * 7.5)) * -14;
+        bodyTilt = 0.05;
+        lLeg = w * 0.48; lShin = Math.max(0, -w) * 0.55;
+        rLeg = -w * 0.48; rShin = Math.max(0, w) * 0.55;
+        lArm = -w * 0.55; rArm = w * 0.55;
+        break;
+      }
+      case 'running': {
+        const r = Math.sin(t * 13);
+        bob = Math.abs(Math.cos(t * 13)) * -26;
+        bodyTilt = 0.14;
+        lLeg = r * 0.72; lShin = Math.max(0, -r) * 0.85;
+        rLeg = -r * 0.72; rShin = Math.max(0, r) * 0.85;
+        lArm = -r * 0.85; lFore = -0.7;
+        rArm = r * 0.85; rFore = -0.7;
+        break;
+      }
+      case 'talking': {
+        bob = Math.sin(t * 5.2) * 5;
+        headTilt = Math.sin(t * 4.5) * 0.07;
+        lArm = -0.65 + Math.sin(t * 5.8) * 0.22; lFore = -0.55;
+        rArm = 0.65 + Math.cos(t * 5.1) * 0.25; rFore = 0.48;
+        break;
+      }
+      case 'pointing': {
+        bob = Math.sin(t * 3.0) * 3;
+        bodyTilt = 0.06;
+        rArm = -1.25 + Math.sin(t * 6.0) * 0.08; rFore = -0.1;
+        lArm = -0.35; lFore = 0.35;
+        break;
+      }
+      case 'explaining': {
+        bob = Math.sin(t * 4.4) * 5;
+        lArm = -0.95 + Math.sin(t * 4.0) * 0.2; lFore = -0.45;
+        rArm = -0.65 + Math.cos(t * 4.0) * 0.28; rFore = -0.55;
+        headTilt = Math.sin(t * 2.8) * 0.08;
+        break;
+      }
+      case 'thinking': {
+        bob = Math.sin(t * 1.9) * 3;
+        headTilt = -0.12;
+        rArm = -0.92; rFore = -1.35 + Math.sin(t * 2.5) * 0.05;
+        lArm = -0.35; lFore = 0.85;
+        break;
+      }
+      case 'waving': {
+        bob = Math.sin(t * 5.0) * 6;
+        rArm = -2.35; rFore = Math.sin(t * 11) * 0.42 - 0.15;
+        lArm = -0.35; lFore = 0.15;
+        headTilt = 0.06;
+        break;
+      }
+      case 'jumping': {
+        const j = Math.abs(Math.sin(t * 5.2));
+        bob = -j * 82;
+        lArm = -1.8 - j * 0.5; rArm = 1.8 + j * 0.5;
+        lLeg = j * 0.35; rLeg = -j * 0.35;
+        break;
+      }
+      case 'sitting': {
+        seatShift = 68;
+        bob = Math.sin(t * 2.2) * 2;
+        lLeg = -1.35; lShin = 1.25;
+        rLeg = -1.25; rShin = 1.15;
+        lArm = -0.45; lFore = -0.6;
+        rArm = 0.45; rFore = 0.6;
+        break;
+      }
+      default: break;
+    }
+
+    // Bayangan bawah kaki
+    c.fillStyle = 'rgba(0,0,0,0.28)';
+    c.beginPath(); c.ellipse(0, 12, 86, 18, 0, 0, Math.PI * 2); c.fill();
+
+    const drawLeg = (ox, upperRot, shinRot, shoeCol) => {
+      c.save(); c.translate(ox, -135 + seatShift + bob); c.rotate(upperRot);
+      // Paha
+      c.fillStyle = '#33415c'; c.strokeStyle = INK; c.lineWidth = 10;
+      roundRect(c, -22, -6, 44, 78, 22); c.fill(); c.stroke();
+      // Betis
+      c.translate(0, 62); c.rotate(shinRot);
+      c.fillStyle = '#33415c';
+      roundRect(c, -19, -4, 38, 66, 18); c.fill(); c.stroke();
+      // Sepatu bulat gempal
+      c.fillStyle = shoeCol;
+      roundRect(c, -24, 52, 62, 32, 16); c.fill(); c.stroke();
+      c.restore();
+    };
+
+    drawLeg(-32, lLeg, lShin, '#f4f4f6');
+    drawLeg(32, rLeg, rShin, '#e0e3eb');
+
+    // Badan + lengan
+    c.save();
+    c.translate(0, -142 + seatShift + bob);
+    c.rotate(bodyTilt);
+
+    const drawArm = (ox, shoulderRot, foreRot, isBack) => {
+      c.save(); c.translate(ox, -108); c.rotate(shoulderRot);
+      // Lengan atas (baju)
+      c.fillStyle = cfg.shirtColor; c.strokeStyle = INK; c.lineWidth = 10;
+      roundRect(c, -20, -10, 40, 68, 20); c.fill(); c.stroke();
+      // Lengan bawah (kulit)
+      c.translate(0, 50); c.rotate(foreRot);
+      c.fillStyle = cfg.skinColor;
+      roundRect(c, -16, -6, 32, 56, 16); c.fill(); c.stroke();
+      // Tangan bulat gempal
+      c.fillStyle = cfg.skinColor;
+      c.beginPath(); c.arc(0, 50, 22, 0, Math.PI * 2); c.fill(); c.stroke();
+      if (!isBack && action === 'pointing' && ox > 0) {
+        roundRect(c, -8, 62, 16, 28, 8); c.fill(); c.stroke();
+      }
+      c.restore();
+    };
+
+    // Lengan belakang
+    drawArm(-76, lArm, lFore, true);
+
+    // Torso gempal (seperti gaya kartun bulat)
+    c.save();
+    roundRect(c, -82, -135, 164, 152, 54);
+    c.fillStyle = cfg.shirtColor; c.fill();
+    c.clip();
+    // Motif baju
+    if (cfg.shirtPattern === 'kotak') {
+      c.strokeStyle = 'rgba(255,255,255,0.28)'; c.lineWidth = 5;
+      for (let x = -120; x <= 120; x += 28) {
+        c.beginPath(); c.moveTo(x, -150); c.lineTo(x + 25, 40); c.stroke();
+      }
+      for (let y = -130; y <= 30; y += 26) {
+        c.beginPath(); c.moveTo(-100, y); c.lineTo(100, y + 10); c.stroke();
+      }
+    } else if (cfg.shirtPattern === 'garis') {
+      c.fillStyle = 'rgba(255,255,255,0.25)';
+      for (let y = -118; y <= 20; y += 28) c.fillRect(-100, y, 200, 12);
+    } else if (cfg.shirtPattern === 'kerah') {
+      c.fillStyle = cfg.accentColor; c.strokeStyle = INK; c.lineWidth = 7;
+      c.beginPath(); c.moveTo(-54, -135); c.lineTo(0, -88); c.lineTo(54, -135); c.closePath(); c.fill(); c.stroke();
+    }
+    // Shading sisi bawah
+    c.fillStyle = 'rgba(0,0,0,0.14)';
+    c.fillRect(-90, -18, 180, 48);
+    c.restore();
+    // Outline torso
+    c.strokeStyle = INK; c.lineWidth = 11;
+    roundRect(c, -82, -135, 164, 152, 54); c.stroke();
+
+    // Lengan depan
+    drawArm(76, rArm, rFore, false);
+
+    // KEPALA BESAR
+    c.save();
+    c.translate(0, -210);
+    c.rotate(headTilt);
+
+    // Telinga
+    c.fillStyle = cfg.skinColor; c.strokeStyle = INK; c.lineWidth = 9;
+    c.beginPath(); c.arc(-108, 8, 22, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.beginPath(); c.arc(108, 8, 22, 0, Math.PI * 2); c.fill(); c.stroke();
+
+    // Rambut belakang / sanggul
+    if (cfg.hairStyle === 'sanggul') {
+      c.fillStyle = cfg.hairColor;
+      c.beginPath(); c.arc(0, -116, 46, 0, Math.PI * 2); c.fill(); c.stroke();
+    }
+
+    // Lingkaran wajah
+    c.fillStyle = cfg.skinColor; c.strokeStyle = INK; c.lineWidth = 11;
+    c.beginPath(); c.ellipse(0, 0, 112, 102, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+
+    // Pipi hangat
+    if (expression === 'happy' || expression === 'surprised') {
+      c.fillStyle = 'rgba(255,115,100,0.32)';
+      c.beginPath(); c.ellipse(-62, 24, 18, 10, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(62, 24, 18, 10, 0, 0, Math.PI * 2); c.fill();
+    }
+
+    // Rambut depan / Topi
+    c.fillStyle = cfg.hairColor; c.strokeStyle = INK; c.lineWidth = 10;
+    if (cfg.hairStyle === 'pendek' || cfg.hairStyle === 'sanggul') {
+      c.beginPath();
+      c.arc(0, -14, 112, Math.PI * 1.03, Math.PI * 1.97);
+      c.quadraticCurveTo(60, -52, 0, -48);
+      c.quadraticCurveTo(-60, -52, -111, -24);
+      c.closePath(); c.fill(); c.stroke();
+    } else if (cfg.hairStyle === 'belah') {
+      c.beginPath();
+      c.arc(0, -14, 112, Math.PI * 1.0, Math.PI * 2.0);
+      c.lineTo(106, -10); c.quadraticCurveTo(40, -55, 0, -34);
+      c.quadraticCurveTo(-40, -55, -106, -10); c.closePath(); c.fill(); c.stroke();
+    } else if (cfg.hairStyle === 'topi') {
+      c.fillStyle = cfg.hairColor;
+      roundRect(c, -94, -124, 188, 62, 26); c.fill(); c.stroke();
+      roundRect(c, -128, -72, 256, 26, 12); c.fill(); c.stroke();
+    }
+
+    // Ekspresi: Alis + Mata + Mulut
+    const browL = { y: -32, ang: 0 };
+    const browR = { y: -32, ang: 0 };
+    let eyeScaleY = isBlink ? 0.12 : 1.0;
+    let pupilOffY = 0, pupilOffX = 6;
+
+    if (expression === 'happy') { browL.y = -38; browR.y = -38; }
+    else if (expression === 'sad') { browL.y = -36; browL.ang = -0.35; browR.y = -36; browR.ang = 0.35; }
+    else if (expression === 'confused') { browL.y = -44; browL.ang = -0.15; browR.y = -28; browR.ang = 0.25; }
+    else if (expression === 'surprised') { browL.y = -50; browR.y = -50; eyeScaleY = isBlink ? 0.12 : 1.25; pupilOffX = 0; }
+    else if (expression === 'angry') { browL.y = -26; browL.ang = 0.42; browR.y = -26; browR.ang = -0.42; eyeScaleY = 0.78; }
+    else if (expression === 'thinking') { browL.y = -40; browR.y = -30; pupilOffY = -6; pupilOffX = 10; }
+    else if (expression === 'serious') { browL.y = -28; browL.ang = 0.12; browR.y = -28; browR.ang = -0.12; eyeScaleY = 0.8; }
+
+    // Mata
+    for (const side of [-1, 1]) {
+      const ex = side * 38;
+      c.save(); c.translate(ex, -2);
+      c.scale(1, eyeScaleY);
+      c.fillStyle = '#ffffff'; c.strokeStyle = INK; c.lineWidth = 7;
+      c.beginPath(); c.ellipse(0, 0, 22, 20, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      if (!isBlink) {
+        c.fillStyle = INK;
+        c.beginPath(); c.arc(pupilOffX * 0.6, pupilOffY, 9.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff';
+        c.beginPath(); c.arc(pupilOffX * 0.6 - 3, pupilOffY - 3, 3, 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
+
+      // Alis tebal
+      const b = side < 0 ? browL : browR;
+      c.save(); c.translate(ex, b.y); c.rotate(b.ang);
+      c.strokeStyle = INK; c.lineWidth = 9;
+      c.beginPath(); c.moveTo(-22, 0); c.lineTo(22, 0); c.stroke();
+      c.restore();
+    }
+
+    // Kacamata opsional
+    if (cfg.glasses) {
+      c.strokeStyle = INK; c.lineWidth = 8;
+      roundRect(c, -68, -26, 56, 46, 12); c.stroke();
+      roundRect(c, 12, -26, 56, 46, 12); c.stroke();
+      c.beginPath(); c.moveTo(-12, -4); c.lineTo(12, -4); c.stroke();
+    }
+
+    // Hidung kecil
+    c.strokeStyle = INK; c.lineWidth = 6;
+    c.beginPath(); c.arc(0, 22, 6, 0.2, Math.PI - 0.2); c.stroke();
+
+    // Mulut (ikut volume audio bila aktif / berbicara)
+    const isSpeakingAction = ['talking', 'explaining', 'waving', 'pointing'].includes(action);
+    const speakAmt = Math.max(mouthOpen, (isPlaying && isSpeakingAction && !audioDuration) ? Math.abs(Math.sin(t * 14)) * 0.65 : 0);
+
+    c.save(); c.translate(0, 52);
+    c.strokeStyle = INK; c.lineWidth = 7;
+    if (speakAmt > 0.14) {
+      const mh = 10 + speakAmt * 22;
+      c.fillStyle = '#5c1414';
+      c.beginPath(); c.ellipse(0, 0, 24, mh, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#ffffff';
+      c.fillRect(-14, -mh + 2, 28, 7);
+    } else if (expression === 'happy') {
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.arc(0, -4, 24, 0, Math.PI, false); c.closePath(); c.fill(); c.stroke();
+    } else if (expression === 'sad' || expression === 'angry') {
+      c.beginPath(); c.arc(0, 16, 20, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
+    } else if (expression === 'surprised') {
+      c.fillStyle = '#5c1414';
+      c.beginPath(); c.ellipse(0, 2, 14, 18, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else if (expression === 'confused' || expression === 'thinking') {
+      c.beginPath(); c.moveTo(-18, 2); c.quadraticCurveTo(-4, -8, 18, 4); c.stroke();
+    } else {
+      c.beginPath(); c.moveTo(-18, 0); c.quadraticCurveTo(0, 10, 18, 0); c.stroke();
+    }
+    c.restore();
+
+    c.restore(); // head
+    c.restore(); // body
+    c.restore(); // root
+  }
+
+  /* =========================================================
+   * RENDER HERO PROP (SUPPORT 1 PROP ATAU MODE PERBANDINGAN)
+   * =======================================================*/
+  function drawPropsToCanvas(c, scene, t) {
+    const cw = c.canvas.width, ch = c.canvas.height;
+    c.clearRect(0, 0, cw, ch);
+    const d1 = resolvePropDrawable(scene.prop1);
+    const d2 = scene.compareMode ? resolvePropDrawable(scene.prop2) : null;
+    if (!d1 && !d2) return;
+
+    const floatY = Math.sin(t * 2.8) * 8;
+    const drawSingle = (drawable, cx, cy, boxW, boxH) => {
+      if (!drawable) return;
+      const iw = drawable.naturalWidth || drawable.width || 300;
+      const ih = drawable.naturalHeight || drawable.height || 300;
+      const s = Math.min(boxW / iw, boxH / ih);
+      const dw = iw * s, dh = ih * s;
+      c.save();
+      c.translate(cx, cy);
+      if (scene.propOutline) {
+        c.shadowColor = 'rgba(255,255,255,0.95)';
+        c.shadowBlur = 0;
+        const off = 6;
+        for (const [ox, oy] of [[-off,0],[off,0],[0,-off],[0,off],[-off,-off],[off,off],[-off,off],[off,-off]]) {
+          c.save(); c.filter = 'brightness(0) invert(1)';
+          c.drawImage(drawable, -dw / 2 + ox, -dh / 2 + oy, dw, dh);
+          c.restore();
+        }
+      }
+      c.shadowColor = 'rgba(0,0,0,0.38)';
+      c.shadowBlur = 14; c.shadowOffsetY = 8;
+      c.drawImage(drawable, -dw / 2, -dh / 2, dw, dh);
+      c.restore();
+    };
+
+    if (scene.compareMode && d1 && d2) {
+      drawSingle(d2, cw * 0.27, ch * 0.52 + floatY, cw * 0.44, ch * 0.62);
+      // Panah perbandingan
+      c.save(); c.translate(cw * 0.5, ch * 0.52);
+      c.fillStyle = '#ff6b3d'; c.strokeStyle = '#141414'; c.lineWidth = 8;
+      c.beginPath(); c.moveTo(-26, -14); c.lineTo(4, -14); c.lineTo(4, -30);
+      c.lineTo(32, 0); c.lineTo(4, 30); c.lineTo(4, 14); c.lineTo(-26, 14); c.closePath();
+      c.fill(); c.stroke(); c.restore();
+      drawSingle(d1, cw * 0.73, ch * 0.52 - floatY, cw * 0.44, ch * 0.62);
+    } else {
+      drawSingle(d1 || d2, cw * 0.5, ch * 0.52 + floatY, cw * 0.84, ch * 0.82);
+    }
+  }
+
+  /* =========================================================
+   * FALLBACK 2.5D PERSPECTIVE ROOM (CEPAT & SELALU JALAN)
+   * =======================================================*/
+  function drawRoom2D(c, roomId, camPreset, localT, dur) {
+    const r = getRoomDef(roomId);
+    const p = Math.min(1, localT / Math.max(0.5, dur));
+    let zoom = 1.0, panX = 0, panY = 0;
+    if (camPreset === 'hook_zoom') { zoom = 1.0 + Math.sin(p * Math.PI) * 0.14; panY = -12 * p; }
+    else if (camPreset === 'pan_timeline') { zoom = 1.08; panX = -45 + p * 90; }
+    else if (camPreset === 'orbit_hero') { zoom = 1.06 + Math.sin(p * Math.PI * 2) * 0.05; panX = Math.sin(p * Math.PI * 2) * 28; }
+    else if (camPreset === 'wide_reveal') { zoom = 1.15 - p * 0.15; }
+    else if (camPreset === 'low_angle') { zoom = 1.08; panY = 26 - p * 18; }
+
+    c.save();
+    c.translate(W / 2 + panX, H / 2 + panY);
+    c.scale(zoom, zoom);
+    c.translate(-W / 2, -H / 2);
+
+    const horizonY = 740;
+    // Dinding atas & bawah
+    c.fillStyle = r.wallTop;
+    c.fillRect(-100, -100, W + 200, horizonY + 100);
+    c.fillStyle = r.wallBot;
+    c.fillRect(-100, horizonY - 210, W + 200, 215);
+
+    // Garis baseboard perspektif
+    c.fillStyle = r.accent;
+    c.fillRect(-100, horizonY - 218, W + 200, 12);
+    c.fillRect(-100, horizonY - 10, W + 200, 14);
+
+    // Lantai perspektif
+    c.fillStyle = r.floor;
+    c.fillRect(-100, horizonY, W + 200, H - horizonY + 160);
+
+    // Grid ubin / kayu lantai perspektif
+    c.strokeStyle = 'rgba(0,0,0,0.16)';
+    c.lineWidth = 3;
+    for (let i = -4; i <= 4; i++) {
+      c.beginPath();
+      c.moveTo(W / 2 + i * 95, horizonY);
+      c.lineTo(W / 2 + i * 240, H + 100);
+      c.stroke();
+    }
+    for (let j = 1; j <= 6; j++) {
+      const y = horizonY + Math.pow(j / 6, 1.5) * 560;
+      c.beginPath(); c.moveTo(-100, y); c.lineTo(W + 100, y); c.stroke();
+    }
+
+    // Dekorasi khas per ruangan (menghidupkan perspektif mirip kartun)
+    c.strokeStyle = '#141414'; c.lineWidth = 6;
+    if (roomId === 'meja_modern' || roomId === 'dapur_makan') {
+      // Jendela besar
+      c.fillStyle = '#bfe6ff'; roundRect(c, 70, 180, 250, 240, 14); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(195, 180); c.lineTo(195, 420); c.moveTo(70, 300); c.lineTo(320, 300); c.stroke();
+      // Jam dinding
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(540, 250, 56, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(540, 250); c.lineTo(540, 214); c.moveTo(540, 250); c.lineTo(570, 260); c.stroke();
+    } else if (roomId === 'arsip_pustaka' || roomId === 'bengkel_klasik') {
+      // Rak buku / papan perkakas
+      c.fillStyle = '#6c492d'; roundRect(c, 60, 190, 270, 360, 8); c.fill(); c.stroke();
+      for (let row = 0; row < 4; row++) {
+        c.fillStyle = '#4a311e'; c.fillRect(76, 210 + row * 82, 238, 62);
+        const colors = ['#c0392b','#2980b9','#d4ac0d','#27ae60','#8e44ad'];
+        for (let b = 0; b < 7; b++) {
+          c.fillStyle = colors[(row + b) % colors.length];
+          c.fillRect(84 + b * 32, 222 + row * 82, 24, 50);
+          c.strokeRect(84 + b * 32, 222 + row * 82, 24, 50);
+        }
+      }
+      // Pintu klasik kanan
+      c.fillStyle = '#8b5e3c'; roundRect(c, 455, 250, 180, 480, 8); c.fill(); c.stroke();
+      c.fillStyle = '#f2c14e'; c.beginPath(); c.arc(486, 510, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else if (roomId === 'panggung_pedestal') {
+      // Sorotan lampu panggung
+      const g = c.createRadialGradient(W / 2, 420, 40, W / 2, 480, 520);
+      g.addColorStop(0, 'rgba(255,215,120,0.42)');
+      g.addColorStop(1, 'rgba(21,25,43,0)');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      // Pedestal tengah
+      c.fillStyle = '#3b466e';
+      c.beginPath(); c.ellipse(W / 2, 810, 210, 44, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#536194';
+      c.beginPath(); c.ellipse(W / 2, 790, 200, 38, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else if (roomId === 'lantai_pabrik') {
+      // Garis peringatan kuning-hitam
+      c.fillStyle = '#f1c40f'; c.fillRect(-100, horizonY - 24, W + 200, 24);
+      c.fillStyle = '#141414';
+      for (let x = -80; x < W + 120; x += 48) {
+        c.beginPath(); c.moveTo(x, horizonY - 24); c.lineTo(x + 24, horizonY - 24);
+        c.lineTo(x + 8, horizonY); c.lineTo(x - 16, horizonY); c.closePath(); c.fill();
+      }
+      // Cerobong/jendela industri
+      c.fillStyle = '#9db2bf'; roundRect(c, 120, 210, 480, 170, 8); c.fill(); c.stroke();
+    } else if (roomId === 'jalanan_kota') {
+      // Gedung latar
+      const bld = [[40,260,150,480,'#8ea4b8'],[210,180,170,560,'#c6a78d'],[410,230,140,510,'#98b4a0'],[570,160,160,580,'#a29bb8']];
+      for (const [x,y,w,h,col] of bld) {
+        c.fillStyle = col; c.fillRect(x,y,w,h); c.strokeRect(x,y,w,h);
+      }
+      // Marka jalan
+      c.fillStyle = '#f7f7f7';
+      for (let y = 780; y < H; y += 95) c.fillRect(W / 2 - 12, y, 24, 52);
+    } else if (roomId === 'taman_terbuka') {
+      // Awan & semak
+      c.fillStyle = '#fff';
+      c.beginPath(); c.arc(140, 220, 48, 0, Math.PI * 2); c.arc(195, 205, 60, 0, Math.PI * 2); c.arc(250, 222, 42, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#4e8f3c';
+      c.beginPath(); c.arc(120, horizonY - 20, 110, Math.PI, 0); c.arc(590, horizonY - 20, 130, Math.PI, 0); c.fill(); c.stroke();
+      // Pohon kanan
+      c.fillStyle = '#795548'; c.fillRect(590, 420, 48, 300); c.strokeRect(590, 420, 48, 300);
+      c.fillStyle = '#469e41'; c.beginPath(); c.arc(614, 390, 110, 0, Math.PI * 2); c.fill(); c.stroke();
+    }
+
+    // Vignette lembut
+    const vg = c.createRadialGradient(W / 2, H / 2, 220, W / 2, H / 2, 820);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.28)');
+    c.fillStyle = vg; c.fillRect(-100, -100, W + 200, H + 200);
+    c.restore();
+  }
+
+  /* =========================================================
+   * THREE.JS 2.5D TOON ENGINE (AUTO + FALLBACK)
+   * =======================================================*/
+  function initThreeIfPossible() {
+    if (threeReady) return true;
+    if (!window.THREE) { return false; }
+    if (threeAttempted) return threeReady;
+    threeAttempted = true;
+    try {
+      tWebglCanvas = document.createElement('canvas');
+      tWebglCanvas.width = W; tWebglCanvas.height = H;
+      tRenderer = new THREE.WebGLRenderer({ canvas: tWebglCanvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+      tRenderer.setPixelRatio(1);
+      tRenderer.setSize(W, H, false);
+      tRenderer.outputEncoding = THREE.sRGBEncoding;
+
+      tScene = new THREE.Scene();
+      tScene.background = new THREE.Color('#20263a');
+
+      tCamera = new THREE.PerspectiveCamera(45, W / H, 0.1, 60);
+      tCamera.position.set(0, 1.9, 6.2);
+
+      // Lighting cel-shaded cerah
+      tScene.add(new THREE.AmbientLight(0xffffff, 0.72));
+      const dir = new THREE.DirectionalLight(0xfff5e4, 0.9);
+      dir.position.set(4, 7, 6);
+      tScene.add(dir);
+
+      tRoomGroup = new THREE.Group();
+      tScene.add(tRoomGroup);
+
+      // Plane karakter cutout 2.5D
+      tCharTex = new THREE.CanvasTexture(charCanvas);
+      tCharTex.encoding = THREE.sRGBEncoding;
+      const charMat = new THREE.MeshBasicMaterial({ map: tCharTex, transparent: true, alphaTest: 0.05 });
+      tCharMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.33), charMat);
+      tCharMesh.position.set(-1.15, 1.62, 0.7);
+      tScene.add(tCharMesh);
+
+      // Plane hero prop standee 2.5D
+      tPropTex = new THREE.CanvasTexture(propCompCanvas);
+      tPropTex.encoding = THREE.sRGBEncoding;
+      const propMat = new THREE.MeshBasicMaterial({ map: tPropTex, transparent: true, alphaTest: 0.05 });
+      tPropMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), propMat);
+      tPropMesh.position.set(1.05, 1.85, 0.2);
+      tScene.add(tPropMesh);
+
+      threeReady = true;
+      renderEngine = '3d';
+      updateRenderBadge();
+      return true;
+    } catch (e) {
+      threeFailed = true;
+      renderEngine = '2d';
+      updateRenderBadge();
+      return false;
+    }
+  }
+
+  function makeTileTex(baseHex, lineHex) {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+    const c = cv.getContext('2d');
+    c.fillStyle = baseHex; c.fillRect(0, 0, 256, 256);
+    c.strokeStyle = lineHex; c.lineWidth = 4;
+    c.strokeRect(0, 0, 128, 128); c.strokeRect(128, 0, 128, 128);
+    c.strokeRect(0, 128, 128, 128); c.strokeRect(128, 128, 128, 128);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 4);
+    return tex;
+  }
+
+  function buildThreeRoom(roomId) {
+    if (!threeReady || tBuiltRoomId === roomId) return;
+    tBuiltRoomId = roomId;
+    while (tRoomGroup.children.length) tRoomGroup.remove(tRoomGroup.children[0]);
+    const r = getRoomDef(roomId);
+    tScene.background = new THREE.Color(r.wallTop);
+
+    const floorMat = new THREE.MeshToonMaterial({ map: makeTileTex(r.floor, 'rgba(0,0,0,0.18)') });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    tRoomGroup.add(floor);
+
+    // Dinding belakang 2 warna
+    const wallTop = new THREE.Mesh(new THREE.PlaneGeometry(16, 8), new THREE.MeshToonMaterial({ color: r.wallTop }));
+    wallTop.position.set(0, 4, -4.5);
+    tRoomGroup.add(wallTop);
+
+    const wallBot = new THREE.Mesh(new THREE.PlaneGeometry(16, 1.8), new THREE.MeshToonMaterial({ color: r.wallBot }));
+    wallBot.position.set(0, 0.9, -4.45);
+    tRoomGroup.add(wallBot);
+
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(16, 0.14, 0.16), new THREE.MeshToonMaterial({ color: r.accent }));
+    trim.position.set(0, 1.82, -4.4);
+    tRoomGroup.add(trim);
+
+    // Dinding samping kiri/kanan ringan untuk kedalaman
+    const sideMat = new THREE.MeshToonMaterial({ color: r.wallTop });
+    const wallL = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), sideMat);
+    wallL.rotation.y = Math.PI / 2; wallL.position.set(-5.8, 4, 0);
+    const wallR = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), sideMat);
+    wallR.rotation.y = -Math.PI / 2; wallR.position.set(5.8, 4, 0);
+    tRoomGroup.add(wallL, wallR);
+
+    // Properti panggung 3D sederhana
+    if (roomId === 'panggung_pedestal') {
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.55, 0.55, 24), new THREE.MeshToonMaterial({ color: '#455180' }));
+      ped.position.set(1.05, 0.28, 0.2);
+      tRoomGroup.add(ped);
+    } else if (roomId === 'meja_modern' || roomId === 'bengkel_klasik' || roomId === 'dapur_makan') {
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 1.5), new THREE.MeshToonMaterial({ color: '#8f603a' }));
+      desk.position.set(1.05, 0.85, 0.15);
+      tRoomGroup.add(desk);
+      const legMat = new THREE.MeshToonMaterial({ color: '#3b322c' });
+      for (const [lx, lz] of [[-0.4, -0.5],[2.5, -0.5],[-0.4, 0.7],[2.5, 0.7]]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.85, 0.14), legMat);
+        leg.position.set(lx, 0.42, lz); tRoomGroup.add(leg);
+      }
+      // Pintu di dinding belakang
+      const door = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.2, 0.12), new THREE.MeshToonMaterial({ color: '#7a5233' }));
+      door.position.set(-1.5, 1.6, -4.35); tRoomGroup.add(door);
+    } else if (roomId === 'arsip_pustaka') {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.8, 0.6), new THREE.MeshToonMaterial({ color: '#6b472b' }));
+      shelf.position.set(-1.7, 1.9, -4.0); tRoomGroup.add(shelf);
+      const bColors = ['#c0392b','#2980b9','#d4ac0d','#27ae60'];
+      for (let i = 0; i < 4; i++) {
+        const row = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.36, 0.45), new THREE.MeshToonMaterial({ color: bColors[i] }));
+        row.position.set(-1.7, 1.0 + i * 0.75, -3.72); tRoomGroup.add(row);
+      }
+    } else if (roomId === 'lantai_pabrik') {
+      for (const x of [-2.5, 2.8]) {
+        const col = new THREE.Mesh(new THREE.BoxGeometry(0.55, 6.5, 0.55), new THREE.MeshToonMaterial({ color: '#505c66' }));
+        col.position.set(x, 3.25, -3.8); tRoomGroup.add(col);
+      }
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.0, 1.2), new THREE.MeshToonMaterial({ color: '#c4893b' }));
+      crate.position.set(1.1, 0.5, 0.1); tRoomGroup.add(crate);
+    } else if (roomId === 'jalanan_kota') {
+      const bColors = ['#8ea4b8','#c6a78d','#98b4a0'];
+      for (let i = 0; i < 3; i++) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.8 + (i % 2) * 1.4, 1.6), new THREE.MeshToonMaterial({ color: bColors[i] }));
+        b.position.set(-3.0 + i * 3.0, 2.1, -3.5); tRoomGroup.add(b);
+      }
+    } else if (roomId === 'taman_terbuka') {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 2.1, 10), new THREE.MeshToonMaterial({ color: '#795548' }));
+      trunk.position.set(2.4, 1.05, -2.5); tRoomGroup.add(trunk);
+      const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25), new THREE.MeshToonMaterial({ color: '#479c43' }));
+      leaf.position.set(2.4, 2.9, -2.5); tRoomGroup.add(leaf);
+    }
+  }
+
+  function updateRenderBadge() {
+    const b = document.getElementById('renderModeBtn');
+    if (renderEngine === '3d' && threeReady) {
+      b.textContent = '3D Toon';
+      b.className = 'badge-pill badge-3d btn-sm';
+    } else {
+      b.textContent = '2D Ringan';
+      b.className = 'badge-pill badge-2d btn-sm';
+    }
+  }
+
+  /* =========================================================
+   * KARAOKE SUBTITLE & KAPSUL LABEL (TERBAKAR KE WEBM)
+   * =======================================================*/
+  function drawSubtitleAndBadge(scene, localT, dur) {
+    // 1. Kapsul label tahun / nama pembicara
+    const badge = (scene.badge || '').trim().toUpperCase();
+    const text = (scene.text || '').trim();
+    const baseSubY = 925; // Safe zone atas tombol TikTok/Shorts!
+
+    if (badge) {
+      ctx.save();
+      ctx.font = '800 26px "Arial Black", Roboto, sans-serif';
+      const tw = ctx.measureText(badge).width;
+      const bw = Math.min(620, tw + 46);
+      const bh = 48;
+      const bx = (W - bw) / 2;
+      const by = baseSubY - 72;
+      ctx.fillStyle = 'rgba(20,22,30,0.92)';
+      ctx.strokeStyle = '#ffb74d';
+      ctx.lineWidth = 4;
+      roundRect(ctx, bx, by, bw, bh, 24);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(badge, W / 2, by + bh / 2 + 1, bw - 24);
+      ctx.restore();
+    }
+
+    if (!text) return;
+
+    // 2. Pecah kata dan pilih potongan aktif (max ~3 kata per tampilan supaya besar & mudah dibaca)
+    const words = text.split(/\s+/).filter(Boolean);
+    if (!words.length) return;
+    const progress = Math.min(0.999, Math.max(0, localT / Math.max(0.5, dur)));
+    const activeIdx = Math.floor(progress * words.length);
+    const chunkSize = 3;
+    const chunkStart = Math.floor(activeIdx / chunkSize) * chunkSize;
+    const chunk = words.slice(chunkStart, chunkStart + chunkSize);
+
+    ctx.save();
+    ctx.font = '900 48px "Arial Black", Roboto, sans-serif';
+    ctx.textBaseline = 'middle';
+    const gap = 18;
+    const widths = chunk.map(w => ctx.measureText(w).width);
+    let totalW = widths.reduce((a, b) => a + b, 0) + gap * (chunk.length - 1);
+    let scale = 1;
+    if (totalW > W - 76) scale = (W - 76) / totalW;
+
+    ctx.translate(W / 2, baseSubY + 12);
+    ctx.scale(scale, scale);
+
+    let cursorX = -totalW / 2;
+    chunk.forEach((word, i) => {
+      const globalI = chunkStart + i;
+      const ww = widths[i];
+      const cx = cursorX + ww / 2;
+      if (globalI === activeIdx) {
+        ctx.fillStyle = '#ff6b3d';
+        ctx.strokeStyle = '#141414';
+        ctx.lineWidth = 7;
+        roundRect(ctx, cursorX - 12, -36, ww + 24, 72, 16);
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = '#141414';
+      ctx.lineJoin = 'round';
+      ctx.strokeText(word, cx, 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(word, cx, 2);
+      cursorX += ww + gap;
+    });
+    ctx.restore();
+  }
+
+  function drawSafeZoneGuides() {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(78,168,255,0.65)';
+    ctx.setLineDash([10, 8]);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(42, 110, W - 150, H - 390);
+    ctx.fillStyle = 'rgba(78,168,255,0.16)';
+    ctx.fillRect(W - 108, 490, 108, 520); // kolom like/comment/share
+    ctx.fillRect(0, H - 280, W, 280);     // judul/deskripsi bawah Shorts/TikTok
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('AREA AMAN SHORTS / TIKTOK (tidak ikut terekam)', W / 2 - 30, 145);
+    ctx.restore();
+  }
+
+  /* =========================================================
+   * RENDER FRAME UTAMA
+   * =======================================================*/
+  function sampleMouthAmplitude() {
+    if (!audioAnalyser || !document.getElementById('audioMouthToggle').checked || !isPlaying || audioEl.paused) {
+      mouthOpenLevel *= 0.72;
+      return;
+    }
+    audioAnalyser.getByteFrequencyData(audioFreqBuf);
+    let sum = 0;
+    for (let i = 2; i < 36; i++) sum += audioFreqBuf[i];
+    const avg = sum / 34 / 255;
+    const target = Math.min(1, Math.max(0, (avg - 0.08) * 3.2));
+    mouthOpenLevel = mouthOpenLevel * 0.45 + target * 0.55;
+  }
+
+  function renderCompositeFrame(t) {
+    const info = getSceneAtTime(t);
+    const sc = info.scene;
+    const isBlink = (blinkTimer % 3.6) > 3.45;
+    sampleMouthAmplitude();
+
+    // Gambar karakter & hero prop ke kanvas sprite terpisah
+    drawCharacterToCanvas(charCtx, project.character, sc.action, sc.expression, t, isBlink, mouthOpenLevel);
+    drawPropsToCanvas(propCompCtx, sc, t);
+
+    // 1. Latar + objek 2.5D
+    if (renderEngine === '3d' && threeReady) {
+      buildThreeRoom(sc.room);
+      tCharTex.needsUpdate = true;
+      tPropTex.needsUpdate = true;
+
+      // Penempatan karakter & prop
+      const chS = project.character.scale || 1;
+      tCharMesh.scale.set(chS, chS, 1);
+      tCharMesh.position.set(-1.12 + (project.character.offsetX || 0) * 3.0, 1.56 * chS, 0.7);
+
+      const pS = sc.propScale || 1;
+      const hasProp = (sc.prop1 && sc.prop1 !== 'none') || (sc.compareMode && sc.prop2 && sc.prop2 !== 'none');
+      tPropMesh.visible = Boolean(hasProp);
+      tPropMesh.scale.set(pS, pS, 1);
+      const basePropY = sc.room === 'panggung_pedestal' ? 1.98 : 2.15;
+      tPropMesh.position.set((sc.compareMode ? 0.35 : 0.95) + (sc.propX || 0) * 2.4, basePropY + (sc.propY || 0) * 1.8, 0.25);
+
+      // Kamera dinamis 3D
+      const p = Math.min(1, info.localT / Math.max(0.5, info.dur));
+      let cx = 0, cy = 1.95, cz = 6.2, lx = 0, ly = 1.65;
+      if (sc.camera === 'hook_zoom') { cz = 6.4 - Math.sin(p * Math.PI) * 1.05; cy = 1.92; lx = 0.25; }
+      else if (sc.camera === 'orbit_hero') {
+        const ang = (p - 0.5) * 0.55;
+        cx = Math.sin(ang) * 6.0; cz = Math.cos(ang) * 5.8; cy = 2.0; lx = 0.3;
+      } else if (sc.camera === 'pan_timeline') { cx = -0.85 + p * 1.7; lx = cx * 0.4; cz = 6.1; }
+      else if (sc.camera === 'wide_reveal') { cz = 7.4 - p * 1.4; cy = 2.35 - p * 0.35; }
+      else if (sc.camera === 'low_angle') { cy = 1.15; cz = 5.6; ly = 2.05; }
+      else { cx = -0.25; cz = 5.95; }
+
+      tCamera.position.set(cx, cy, cz);
+      tCamera.lookAt(lx, ly, 0);
+      tCharMesh.lookAt(tCamera.position.x, tCharMesh.position.y, tCamera.position.z);
+      tPropMesh.lookAt(tCamera.position.x, tPropMesh.position.y, tCamera.position.z);
+
+      tRenderer.render(tScene, tCamera);
+      ctx.drawImage(tWebglCanvas, 0, 0, W, H);
+    } else {
+      drawRoom2D(bgCtx, sc.room, sc.camera, info.localT, info.dur);
+      ctx.drawImage(bgCanvas, 0, 0, W, H);
+
+      // Gambar prop & karakter ke kanvas komposit 2D
+      const hasProp = (sc.prop1 && sc.prop1 !== 'none') || (sc.compareMode && sc.prop2 && sc.prop2 !== 'none');
+      if (hasProp) {
+        const pSize = (sc.compareMode ? 480 : 390) * (sc.propScale || 1);
+        const px = (sc.compareMode ? W * 0.56 : W * 0.64) + (sc.propX || 0) * 240;
+        const py = 545 - (sc.propY || 0) * 220;
+        ctx.drawImage(propCompCanvas, px - pSize / 2, py - pSize / 2, pSize, pSize);
+      }
+
+      const chScale = project.character.scale || 1;
+      const cw = 365 * chScale, ch = 486 * chScale;
+      const cx = 205 + (project.character.offsetX || 0) * 260;
+      const cy = 835 - ch;
+      ctx.drawImage(charCanvas, cx - cw / 2, cy, cw, ch);
+    }
+
+    // 2. Subtitle karaoke & kapsul nama/tahun (selalu ikut tergambar ke WebM!)
+    drawSubtitleAndBadge(sc, info.localT, info.dur);
+
+    // 3. Safe zone guide hanya untuk preview (tidak pernah ikut saat ekspor!)
+    if (showSafeZones && !isExporting) drawSafeZoneGuides();
+
+    // Update HUD ringan
+    const pill = document.getElementById('stageOverlayPill');
+    const rLabel = getRoomDef(sc.room).label;
+    const pillText = `Adg ${info.index + 1}/${project.scenes.length} • ${rLabel}`;
+    if (pill.textContent !== pillText) pill.textContent = pillText;
+  }
+
+  /* =========================================================
+   * LOOP ANIMASI UTAMA
+   * =======================================================*/
+  function tick(ts) {
+    if (!lastFrameTs) lastFrameTs = ts;
+    const dt = Math.min(0.08, Math.max(0, (ts - lastFrameTs) / 1000));
+    lastFrameTs = ts;
+    blinkTimer += dt;
+
+    const total = totalDuration();
+
+    if (isExporting) {
+      if (audioDuration > 0 && !audioEl.paused) {
+        currentTime = Math.min(total, audioEl.currentTime);
+      } else {
+        currentTime = (performance.now() - exportStartWall) / 1000;
+      }
+      const pct = Math.min(100, (currentTime / total) * 100);
+      document.getElementById('exportProgressBar').style.width = `${pct.toFixed(1)}%`;
+      document.getElementById('exportStatusText').textContent = `Merekam WebM real-time... ${fmtSec(currentTime)} / ${fmtSec(total)}s (${Math.round(pct)}%)`;
+      if (currentTime >= total || (audioDuration > 0 && audioEl.ended)) {
+        finishExport();
+      }
+    } else if (isPlaying) {
+      if (audioDuration > 0 && !audioEl.paused) {
+        currentTime = audioEl.currentTime;
+        if (audioEl.ended || currentTime >= total) {
+          stopPlayback(true);
+        }
+      } else {
+        currentTime += dt;
+        if (currentTime >= total) {
+          stopPlayback(true);
+        }
+      }
+    }
+
+    renderCompositeFrame(currentTime);
+    updateTimeUI(total);
+    requestAnimationFrame(tick);
+  }
+
+  function updateTimeUI(total) {
+    document.getElementById('timeReadout').textContent = `${fmtSec(currentTime)} / ${fmtSec(total)}s`;
+    const sl = document.getElementById('timelineSlider');
+    sl.max = total.toFixed(2);
+    sl.value = Math.min(total, currentTime).toFixed(2);
+  }
+
+  /* =========================================================
+   * KONTROL AUDIO & PLAYBACK
+   * =======================================================*/
+  function ensureAudioGraph() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    audioSourceNode = audioCtx.createMediaElementSource(audioEl);
+    audioGainNode = audioCtx.createGain();
+    audioAnalyser = audioCtx.createAnalyser();
+    audioAnalyser.fftSize = 128;
+    audioFreqBuf = new Uint8Array(audioAnalyser.frequencyBinCount);
+    audioExportDest = audioCtx.createMediaStreamDestination();
+
+    audioSourceNode.connect(audioGainNode);
+    audioGainNode.connect(audioAnalyser);
+    audioAnalyser.connect(audioCtx.destination);
+    audioAnalyser.connect(audioExportDest);
+    audioGainNode.gain.value = parseFloat(document.getElementById('audioVol').value) || 1;
+  }
+
+  async function startPlayback() {
+    const total = totalDuration();
+    if (currentTime >= total - 0.1) currentTime = 0;
+    isPlaying = true;
+    document.getElementById('playPauseBtn').textContent = '⏸ Jeda';
+    if (audioDuration > 0 && audioEl.src) {
+      try {
+        ensureAudioGraph();
+        if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
+        audioEl.currentTime = Math.min(audioDuration - 0.05, currentTime);
+        await audioEl.play();
+      } catch (e) {
+        showToast('Audio belum bisa diputar otomatis, ketuk tombol Putar lagi.');
+      }
+    }
+  }
+
+  function stopPlayback(resetEnd = false) {
+    isPlaying = false;
+    document.getElementById('playPauseBtn').textContent = '▶ Putar';
+    if (audioEl && !audioEl.paused) audioEl.pause();
+    if (resetEnd) currentTime = 0;
+  }
+
+  function attachAudioBlob(blob, labelName) {
+    if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+    audioObjectUrl = URL.createObjectURL(blob);
+    audioEl.src = audioObjectUrl;
+    audioEl.style.display = 'block';
+    audioEl.load();
+    audioEl.onloadedmetadata = () => {
+      audioDuration = isFinite(audioEl.duration) ? audioEl.duration : 0;
+      document.getElementById('audioStatusText').textContent =
+        `Audio siap: ${labelName} (${audioDuration > 0 ? audioDuration.toFixed(1) + ' dtk' : 'durasi terdeteksi saat diputar'}).`;
+      document.getElementById('syncDurationBtn').disabled = !(audioDuration > 0);
+      document.getElementById('clearAudioBtn').disabled = false;
+      showToast(`Audio dimuat: ${audioDuration.toFixed(1)} detik.`);
+    };
+    audioEl.onerror = () => {
+      showToast('Format audio gagal dibaca Chrome. Gunakan .mp3, .m4a, atau .wav.');
+    };
+  }
+
+  function syncDurationsToAudio() {
+    if (!audioDuration || audioDuration <= 0) return;
+    const weights = project.scenes.map(sc => Math.max(4, (sc.text || '').trim().split(/\s+/).filter(Boolean).length));
+    const sumW = weights.reduce((a, b) => a + b, 0);
+    let used = 0;
+    project.scenes.forEach((sc, i) => {
+      if (i === project.scenes.length - 1) {
+        sc.duration = Math.max(1, +(audioDuration - used).toFixed(1));
+      } else {
+        const d = Math.max(1.5, +((weights[i] / sumW) * audioDuration).toFixed(1));
+        sc.duration = d;
+        used += d;
+      }
+    });
+    renderSceneStrip();
+    syncSceneForm();
+    scheduleSave();
+    showToast(`Durasi 8 adegan disesuaikan ke ${audioDuration.toFixed(1)} dtk!`);
+  }
+
+  /* =========================================================
+   * EXPORT WEBM REAL-TIME
+   * =======================================================*/
+  async function startExport() {
+    if (isExporting) return;
+    if (!compositeCanvas.captureStream || !window.MediaRecorder) {
+      showToast('Browser ini belum mendukung perekaman canvas WebM.');
+      return;
+    }
+    stopPlayback(false);
+    currentTime = 0;
+    exportChunks = [];
+    document.getElementById('exportResultBox').style.display = 'none';
+    document.getElementById('exportProgressBar').style.width = '0%';
+
+    // Wake Lock opsional supaya layar HP tidak mati
+    try {
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        exportWakeLock = await navigator.wakeLock.request('screen');
+      }
+    } catch (_) {}
+
+    const fps = parseInt(document.getElementById('exportFps').value, 10) || 24;
+    const canvasStream = compositeCanvas.captureStream(fps);
+    const tracks = [...canvasStream.getVideoTracks()];
+
+    if (audioDuration > 0 && audioEl.src) {
+      try {
+        ensureAudioGraph();
+        if (audioCtx && audioCtx.state === 'suspended') await audioCtx.resume();
+        audioEl.currentTime = 0;
+        const aTracks = audioExportDest ? audioExportDest.stream.getAudioTracks() : [];
+        if (aTracks.length) tracks.push(...aTracks);
+      } catch (e) {
+        showToast('Audio gagal digabung, mengekspor video tanpa suara.');
+      }
+    }
+
+    const mixedStream = new MediaStream(tracks);
+    const mimeCandidates = [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm'
+    ];
+    let chosenMime = '';
+    for (const m of mimeCandidates) {
+      if (MediaRecorder.isTypeSupported(m)) { chosenMime = m; break; }
+    }
+
+    try {
+      exportRecorder = new MediaRecorder(mixedStream, chosenMime ? { mimeType: chosenMime, videoBitsPerSecond: 2600000 } : { videoBitsPerSecond: 2600000 });
+    } catch (e) {
+      showToast('Gagal memulai MediaRecorder di browser ini.');
+      return;
+    }
+
+    exportRecorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) exportChunks.push(ev.data);
+    };
+    exportRecorder.onstop = () => {
+      const type = chosenMime || 'video/webm';
+      const blob = new Blob(exportChunks, { type });
+      if (exportPreviewUrl) URL.revokeObjectURL(exportPreviewUrl);
+      exportPreviewUrl = URL.createObjectURL(blob);
+      const vid = document.getElementById('exportPreviewVideo');
+      vid.src = exportPreviewUrl;
+      const fn = (document.getElementById('exportFileName').value || 'stickman-studio').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const dl = document.getElementById('downloadWebmLink');
+      dl.href = exportPreviewUrl;
+      dl.download = `${fn}.webm`;
+      document.getElementById('exportResultBox').style.display = 'flex';
+      document.getElementById('exportProgressBar').style.width = '100%';
+      document.getElementById('exportStatusText').textContent = `Selesai! Ukuran file: ${(blob.size / (1024 * 1024)).toFixed(2)} MB (${type}).`;
+      showToast('Export WebM selesai! Tekan Unduh.');
+      if (exportWakeLock) { exportWakeLock.release().catch(() => {}); exportWakeLock = null; }
+    };
+
+    isExporting = true;
+    isPlaying = true;
+    exportStartWall = performance.now();
+    document.getElementById('startExportBtn').disabled = true;
+    document.getElementById('cancelExportBtn').disabled = false;
+    exportRecorder.start(250);
+    if (audioDuration > 0 && audioEl.src) {
+      audioEl.play().catch(() => {});
+    }
+  }
+
+  function finishExport() {
+    if (!isExporting) return;
+    isExporting = false;
+    isPlaying = false;
+    if (audioEl && !audioEl.paused) audioEl.pause();
+    document.getElementById('startExportBtn').disabled = false;
+    document.getElementById('cancelExportBtn').disabled = true;
+    if (exportRecorder && exportRecorder.state !== 'inactive') {
+      try { exportRecorder.stop(); } catch (_) {}
+    }
+  }
+
+  /* =========================================================
+   * RENDER UI & FORM SYNC
+   * =======================================================*/
+  function fillSelect(sel, items) {
+    sel.innerHTML = items.map(it => `<option value="${it.id}">${it.label}</option>`).join('');
+  }
+
+  function refreshPropDropdowns() {
+    const assets = Object.values(project.assets).map(a => ({ id: `asset:${a.id}`, label: `[IMG] ${a.name}` }));
+    const combined = [...BUILTIN_PROPS, ...assets];
+    const p1 = document.getElementById('scProp1');
+    const p2 = document.getElementById('scProp2');
+    const prev1 = p1.value, prev2 = p2.value;
+    fillSelect(p1, combined);
+    fillSelect(p2, combined);
+    const sc = project.scenes[currentSceneIdx];
+    p1.value = sc ? sc.prop1 : prev1;
+    p2.value = sc ? sc.prop2 : prev2;
+  }
+
+  function renderSceneStrip() {
+    const strip = document.getElementById('sceneStrip');
+    strip.innerHTML = project.scenes.map((sc, i) => {
+      const hasImg = (sc.prop1 && sc.prop1.startsWith('asset:')) || (sc.compareMode && sc.prop2 && sc.prop2.startsWith('asset:'));
+      return `<button class="scene-chip ${i === currentSceneIdx ? 'active' : ''} ${hasImg ? 'has-img' : ''}" data-idx="${i}">
+        <b>#${i + 1} ${sc.badge ? sc.badge.slice(0, 12) : 'Adegan'}</b>
+        <span>${parseFloat(sc.duration).toFixed(1)}d • ${sc.room.split('_')[0]}</span>
+      </button>`;
+    }).join('');
+    strip.querySelectorAll('.scene-chip').forEach(btn => {
+      btn.onclick = () => {
+        currentSceneIdx = parseInt(btn.dataset.idx, 10);
+        currentTime = getSceneStartTime(currentSceneIdx) + 0.05;
+        renderSceneStrip();
+        syncSceneForm();
+      };
+    });
+    document.getElementById('projectSubtitle').textContent = `${project.title} • ${project.scenes.length} Adegan`;
+  }
+
+  function syncSceneForm() {
+    const sc = project.scenes[currentSceneIdx];
+    if (!sc) return;
+    document.getElementById('sceneEditHeading').textContent = `Adegan #${currentSceneIdx + 1} dari ${project.scenes.length}`;
+    document.getElementById('scText').value = sc.text;
+    document.getElementById('scBadge').value = sc.badge;
+    document.getElementById('scDuration').value = sc.duration;
+    document.getElementById('scRoom').value = sc.room;
+    document.getElementById('scCamera').value = sc.camera;
+    document.getElementById('scAction').value = sc.action;
+    document.getElementById('scExpression').value = sc.expression;
+    document.getElementById('scSlotId').value = sc.slotId;
+    document.getElementById('scCompareMode').checked = sc.compareMode;
+    document.getElementById('scPropOutline').checked = sc.propOutline;
+    refreshPropDropdowns();
+    document.getElementById('scProp1').value = sc.prop1;
+    document.getElementById('scProp2').value = sc.prop2;
+    document.getElementById('scPropScale').value = sc.propScale;
+    document.getElementById('valPropScale').textContent = sc.propScale.toFixed(2);
+    document.getElementById('scPropX').value = sc.propX;
+    document.getElementById('valPropX').textContent = sc.propX.toFixed(2);
+    document.getElementById('scPropY').value = sc.propY;
+    document.getElementById('valPropY').textContent = sc.propY.toFixed(2);
+  }
+
+  function syncCharForm() {
+    const ch = project.character;
+    document.getElementById('chHairStyle').value = ch.hairStyle;
+    document.getElementById('chShirtPattern').value = ch.shirtPattern;
+    document.getElementById('chSkinColor').value = ch.skinColor;
+    document.getElementById('chSkinHex').textContent = ch.skinColor;
+    document.getElementById('chHairColor').value = ch.hairColor;
+    document.getElementById('chHairHex').textContent = ch.hairColor;
+    document.getElementById('chShirtColor').value = ch.shirtColor;
+    document.getElementById('chShirtHex').textContent = ch.shirtColor;
+    document.getElementById('chAccentColor').value = ch.accentColor;
+    document.getElementById('chAccentHex').textContent = ch.accentColor;
+    document.getElementById('chGlasses').checked = Boolean(ch.glasses);
+    document.getElementById('chFlip').checked = Boolean(ch.flip);
+    document.getElementById('chOffsetX').value = ch.offsetX || 0;
+    document.getElementById('valCharX').textContent = (ch.offsetX || 0).toFixed(2);
+    document.getElementById('chScale').value = ch.scale || 1;
+    document.getElementById('valCharScale').textContent = (ch.scale || 1).toFixed(2);
+  }
+
+  function renderAssetsAndChecklist() {
+    const assets = Object.values(project.assets);
+    document.getElementById('assetCountPill').textContent = `${assets.length} Aset`;
+
+    const sel = document.getElementById('ckAssetSelect');
+    sel.innerHTML = assets.length
+      ? assets.map(a => `<option value="${a.id}">${a.name}</option>`).join('')
+      : `<option value="">— Belum ada gambar —</option>`;
+    if (selectedCkAssetId && project.assets[selectedCkAssetId]) sel.value = selectedCkAssetId;
+    else selectedCkAssetId = assets[0] ? assets[0].id : null;
+
+    const grid = document.getElementById('assetGrid');
+    grid.innerHTML = assets.length ? assets.map(a => `
+      <div class="asset-item ${a.id === selectedCkAssetId ? 'selected' : ''}" data-aid="${a.id}">
+        <img class="checker" src="${a.processedDataUrl || a.origDataUrl}" alt="${a.name}">
+        <small title="${a.name}">${a.name}</small>
+      </div>
+    `).join('') : `<p class="hint" style="grid-column:1/-1;">Unggah gambar PNG/JPG di atas untuk mengisi Pustaka Aset.</p>`;
+
+    grid.querySelectorAll('.asset-item').forEach(card => {
+      card.onclick = () => {
+        selectedCkAssetId = card.dataset.aid;
+        renderAssetsAndChecklist();
+        refreshCkEditorPreview();
+      };
+    });
+
+    const cl = document.getElementById('slotChecklist');
+    cl.innerHTML = project.scenes.map((sc, i) => {
+      const done = sc.prop1 && sc.prop1.startsWith('asset:');
+      return `<div class="slot-row ${done ? 'done' : ''}">
+        <div style="display:flex; align-items:center; gap:7px;">
+          <span class="slot-dot"></span>
+          <span><b>#${i + 1}</b> <code>${sc.slotId}</code></span>
+        </div>
+        <span style="color:${done ? 'var(--ok)' : 'var(--muted)'}; font-weight:700;">${done ? 'IMG Terpasang' : 'Bawaan'}</span>
+      </div>`;
+    }).join('');
+
+    refreshPropDropdowns();
+    refreshCkEditorPreview();
+  }
+
+  let ckTempKeyColor = null;
+  let ckBeforeImg = null;
+  async function refreshCkEditorPreview() {
+    const bCv = document.getElementById('ckBeforeCanvas');
+    const aCv = document.getElementById('ckAfterCanvas');
+    const bC = bCv.getContext('2d');
+    const aC = aCv.getContext('2d');
+    bC.clearRect(0, 0, bCv.width, bCv.height);
+    aC.clearRect(0, 0, aCv.width, aCv.height);
+
+    const asset = selectedCkAssetId ? project.assets[selectedCkAssetId] : null;
+    if (!asset) return;
+
+    const opts = {
+      tolerance: parseInt(document.getElementById('ckTol').value, 10),
+      feather: parseInt(document.getElementById('ckFeather').value, 10),
+      despill: parseInt(document.getElementById('ckDespill').value, 10),
+      floodFill: document.getElementById('ckFloodFill').checked,
+      autoCrop: document.getElementById('ckAutoCrop').checked,
+      keyColor: ckTempKeyColor || asset.ckOpts?.keyColor || null
+    };
+
+    try {
+      ckBeforeImg = await loadImg(asset.origDataUrl);
+      const s = Math.min(bCv.width / ckBeforeImg.width, bCv.height / ckBeforeImg.height);
+      bC.drawImage(ckBeforeImg, (bCv.width - ckBeforeImg.width * s) / 2, (bCv.height - ckBeforeImg.height * s) / 2, ckBeforeImg.width * s, ckBeforeImg.height * s);
+
+      const res = await processChromaKey(asset.origDataUrl, opts);
+      ckTempKeyColor = res.keyColor;
+      document.getElementById('ckColorSwatch').style.background = `rgb(${res.keyColor.r},${res.keyColor.g},${res.keyColor.b})`;
+      const afterImg = await loadImg(res.dataUrl);
+      const s2 = Math.min(aCv.width / afterImg.width, aCv.height / afterImg.height);
+      aC.drawImage(afterImg, (aCv.width - afterImg.width * s2) / 2, (aCv.height - afterImg.height * s2) / 2, afterImg.width * s2, afterImg.height * s2);
+    } catch (_) {}
+  }
+
+  function matchAssetToSceneIndex(filename) {
+    const clean = filename.toLowerCase();
+    // 1. Cocokkan langsung ke slotId / angka s1..s8
+    for (let i = 0; i < project.scenes.length; i++) {
+      const slot = (project.scenes[i].slotId || '').toLowerCase();
+      if (slot && clean.includes(slot)) return i;
+      const m = clean.match(/(?:s|scene|adegan|adg)[\s_-]?0?(\d+)/);
+      if (m && parseInt(m[1], 10) === i + 1) return i;
+    }
+    // 2. Pencocokan kata kunci topik Stapler / umum
+    const kwMap = [
+      ['hook', 0], ['tanya', 0], ['tumpuk', 0],
+      ['tali', 1], ['segel', 1], ['peniti', 1], ['lama', 1],
+      ['raja', 2], ['mahkota', 2], ['emas', 2], ['prancis', 2],
+      ['antik', 3], ['kuningan', 3], ['kayu', 3], ['kuno', 3],
+      ['mesin', 4], ['pabrik', 4], ['kawat', 4], ['tuas', 4],
+      ['kendala', 5], ['ribet', 5],
+      ['modern', 6], ['biru', 6], ['staples', 6],
+      ['komen', 7], ['cta', 7], ['balon', 7]
+    ];
+    for (const [kw, idx] of kwMap) {
+      if (clean.includes(kw) && idx < project.scenes.length) return idx;
+    }
+    return -1;
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = rej;
+      fr.readAsDataURL(file);
+    });
+  }
+
+  async function ingestImageFiles(files, forceCurrentScene = false) {
+    const autoCk = document.getElementById('batchAutoCk').checked;
+    let matched = 0;
+    for (const file of files) {
+      const dataUrl = await readFileAsDataUrl(file);
+      const id = uid('img');
+      const opts = { tolerance: 38, feather: 14, despill: 25, floodFill: true, autoCrop: true, keyColor: null };
+      let processedUrl = dataUrl;
+      if (autoCk) {
+        try {
+          const out = await processChromaKey(dataUrl, opts);
+          processedUrl = out.dataUrl;
+          opts.keyColor = out.keyColor;
+        } catch (_) {}
+      }
+      project.assets[id] = {
+        id,
+        name: file.name.replace(/\.[^.]+$/, ''),
+        origDataUrl: dataUrl,
+        processedDataUrl: processedUrl,
+        ckOpts: opts
+      };
+      processedImgCache.set(id, await loadImg(processedUrl));
+      selectedCkAssetId = id;
+
+      if (forceCurrentScene) {
+        project.scenes[currentSceneIdx].prop1 = `asset:${id}`;
+        matched++;
+      } else {
+        const idx = matchAssetToSceneIndex(file.name);
+        if (idx >= 0) {
+          project.scenes[idx].prop1 = `asset:${id}`;
+          matched++;
+        }
+      }
+    }
+    renderAssetsAndChecklist();
+    renderSceneStrip();
+    syncSceneForm();
+    scheduleSave();
+    showToast(`${files.length} gambar masuk pustaka (${matched} otomatis terpasang ke adegan).`);
+  }
+
+  /* =========================================================
+   * IMPORT / EXPORT JSON & AUTO-SPLIT NASKAH
+   * =======================================================*/
+  function applyImportedJson(rawText) {
+    let clean = rawText.trim();
+    clean = clean.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+    let parsed;
+    try {
+      parsed = JSON.parse(clean);
+    } catch (e) {
+      showToast('JSON tidak valid. Periksa koma atau tanda kutipnya.');
+      return false;
+    }
+    const existingAssets = project.assets;
+    project = normalizeProject(parsed);
+    if (!Object.keys(project.assets).length && Object.keys(existingAssets).length) {
+      project.assets = existingAssets;
+    }
+    currentSceneIdx = 0; currentTime = 0;
+    document.getElementById('projTitleInput').value = project.title;
+    renderSceneStrip(); syncSceneForm(); syncCharForm(); rebuildAssetImages().then(renderAssetsAndChecklist);
+    scheduleSave();
+    showToast(`JSON dimuat: "${project.title}" (${project.scenes.length} adegan).`);
+    return true;
+  }
+
+  function autoSplitScriptToScenes(raw) {
+    const cleaned = raw.trim();
+    if (!cleaned) return showToast('Masukkan teks naskah dulu.');
+    const parts = cleaned.split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(s => s.length > 2);
+    if (!parts.length) return;
+
+    const pickByKw = (txt, idx, total) => {
+      const l = txt.toLowerCase();
+      let room = 'meja_modern', cam = 'static_dialog', action = 'talking', expr = 'neutral', badge = `BAGIAN ${idx + 1}`;
+      if (idx === 0) { cam = 'hook_zoom'; action = 'waving'; expr = 'surprised'; badge = 'HOOK'; }
+      else if (idx === total - 1 || l.includes('komen') || l.includes('next')) { room = 'taman_terbuka'; cam = 'hook_zoom'; action = 'waving'; expr = 'happy'; badge = 'KOMENTAR'; }
+      else if (l.includes('dulu') || l.includes('zaman') || l.includes('sejarah') || l.includes('abad')) { room = 'arsip_pustaka'; cam = 'pan_timeline'; action = 'explaining'; expr = 'thinking'; badge = 'SEJARAH'; }
+      else if (l.includes('masalah') || l.includes('ribet') || l.includes('susah')) { room = 'bengkel_klasik'; action = 'thinking'; expr = 'confused'; badge = 'MASALAH'; }
+      else if (l.includes('pabrik') || l.includes('mesin') || l.includes('produksi')) { room = 'lantai_pabrik'; cam = 'wide_reveal'; action = 'pointing'; expr = 'serious'; badge = 'PRODUKSI'; }
+      else if (l.includes('raja') || l.includes('mewah') || l.includes('pertama')) { room = 'panggung_pedestal'; cam = 'orbit_hero'; action = 'explaining'; expr = 'surprised'; badge = 'PENEMUAN'; }
+      else if (l.includes('dapur') || l.includes('makan') || l.includes('masak')) { room = 'dapur_makan'; }
+      else if (l.includes('jalan') || l.includes('kota')) { room = 'jalanan_kota'; }
+      return { room, cam, action, expr, badge };
+    };
+
+    project.scenes = parts.slice(0, 15).map((txt, i) => {
+      const pick = pickByKw(txt, i, Math.min(parts.length, 15));
+      const words = txt.split(/\s+/).length;
+      return {
+        id: uid('sc'),
+        slotId: `s${i + 1}_prop`,
+        duration: Math.max(3, Math.min(10, Math.round(words / 2.2))),
+        badge: pick.badge,
+        text: txt,
+        room: pick.room,
+        camera: pick.cam,
+        action: pick.action,
+        expression: pick.expr,
+        prop1: i === 0 ? 'tanda_tanya' : (i === parts.length - 1 ? 'cta_komentar' : 'tanda_tanya'),
+        prop2: 'none',
+        compareMode: false,
+        propOutline: true,
+        propScale: 1, propX: 0, propY: 0
+      };
+    });
+    currentSceneIdx = 0; currentTime = 0;
+    renderSceneStrip(); syncSceneForm(); renderAssetsAndChecklist();
+    scheduleSave();
+    showToast(`${project.scenes.length} adegan dibuat otomatis dari naskah!`);
+  }
+
+  /* =========================================================
+   * BIND EVENTS
+   * =======================================================*/
+  function bindUI() {
+    fillSelect(document.getElementById('scRoom'), ROOMS);
+    fillSelect(document.getElementById('scCamera'), CAMERAS);
+    fillSelect(document.getElementById('scAction'), ACTIONS);
+    fillSelect(document.getElementById('scExpression'), EXPRESSIONS);
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'tab-assets') refreshCkEditorPreview();
+      };
+    });
+
+    // Header buttons
+    document.getElementById('renderModeBtn').onclick = () => {
+      if (renderEngine === '2d') {
+        if (initThreeIfPossible()) { renderEngine = '3d'; showToast('Mode 3D Toon aktif.'); }
+        else showToast('Three.js/WebGL tidak tersedia, memakai mode 2D Ringan.');
+      } else {
+        renderEngine = '2d';
+        showToast('Mode 2D Ringan aktif (lebih hemat baterai).');
+      }
+      updateRenderBadge();
+    };
+    document.getElementById('quickSaveBtn').onclick = () => saveProjectToDB(true);
+
+    // Transport
+    document.getElementById('playPauseBtn').onclick = () => isPlaying ? stopPlayback(false) : startPlayback();
+    document.getElementById('restartBtn').onclick = () => {
+      currentTime = 0;
+      if (audioEl && audioDuration > 0) audioEl.currentTime = 0;
+      showToast('Kembali ke 00.0 detik');
+    };
+    document.getElementById('safeZoneToggleBtn').onclick = () => {
+      showSafeZones = !showSafeZones;
+      showToast(showSafeZones ? 'Panduan Safe Zone aktif (tidak ikut terekam).' : 'Panduan Safe Zone disembunyikan.');
+    };
+    document.getElementById('timelineSlider').oninput = (e) => {
+      currentTime = parseFloat(e.target.value) || 0;
+      if (audioEl && audioDuration > 0 && !isPlaying) audioEl.currentTime = Math.min(audioDuration, currentTime);
+    };
+
+    // Scene actions
+    const scBind = (id, fn) => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => { fn(el); renderSceneStrip(); scheduleSave(); });
+      el.addEventListener('change', () => { fn(el); renderSceneStrip(); scheduleSave(); });
+    };
+    scBind('scText', el => { project.scenes[currentSceneIdx].text = el.value; });
+    scBind('scBadge', el => { project.scenes[currentSceneIdx].badge = el.value; });
+    scBind('scDuration', el => { project.scenes[currentSceneIdx].duration = Math.max(1, parseFloat(el.value) || 5); });
+    scBind('scRoom', el => { project.scenes[currentSceneIdx].room = el.value; });
+    scBind('scCamera', el => { project.scenes[currentSceneIdx].camera = el.value; });
+    scBind('scAction', el => { project.scenes[currentSceneIdx].action = el.value; });
+    scBind('scExpression', el => { project.scenes[currentSceneIdx].expression = el.value; });
+    scBind('scSlotId', el => { project.scenes[currentSceneIdx].slotId = el.value; renderAssetsAndChecklist(); });
+    scBind('scCompareMode', el => { project.scenes[currentSceneIdx].compareMode = el.checked; });
+    scBind('scPropOutline', el => { project.scenes[currentSceneIdx].propOutline = el.checked; });
+    scBind('scProp1', el => { project.scenes[currentSceneIdx].prop1 = el.value; renderAssetsAndChecklist(); });
+    scBind('scProp2', el => { project.scenes[currentSceneIdx].prop2 = el.value; });
+    scBind('scPropScale', el => { project.scenes[currentSceneIdx].propScale = parseFloat(el.value); document.getElementById('valPropScale').textContent = parseFloat(el.value).toFixed(2); });
+    scBind('scPropX', el => { project.scenes[currentSceneIdx].propX = parseFloat(el.value); document.getElementById('valPropX').textContent = parseFloat(el.value).toFixed(2); });
+    scBind('scPropY', el => { project.scenes[currentSceneIdx].propY = parseFloat(el.value); document.getElementById('valPropY').textContent = parseFloat(el.value).toFixed(2); });
+
+    document.getElementById('addSceneBtn').onclick = () => {
+      const idx = project.scenes.length + 1;
+      project.scenes.push({
+        id: uid('sc'), slotId: `s${idx}_prop`, duration: 6, badge: `ADEGAN ${idx}`,
+        text: 'Tulis kalimat narasi di sini...', room: 'meja_modern', camera: 'static_dialog',
+        action: 'talking', expression: 'neutral', prop1: 'tanda_tanya', prop2: 'none',
+        compareMode: false, propOutline: true, propScale: 1, propX: 0, propY: 0
+      });
+      currentSceneIdx = project.scenes.length - 1;
+      renderSceneStrip(); syncSceneForm(); renderAssetsAndChecklist(); scheduleSave();
+    };
+    document.getElementById('dupSceneBtn').onclick = () => {
+      const copy = JSON.parse(JSON.stringify(project.scenes[currentSceneIdx]));
+      copy.id = uid('sc');
+      project.scenes.splice(currentSceneIdx + 1, 0, copy);
+      currentSceneIdx++;
+      renderSceneStrip(); syncSceneForm(); renderAssetsAndChecklist(); scheduleSave();
+    };
+    document.getElementById('delSceneBtn').onclick = () => {
+      if (project.scenes.length <= 1) return showToast('Minimal harus ada 1 adegan.');
+      project.scenes.splice(currentSceneIdx, 1);
+      currentSceneIdx = Math.max(0, currentSceneIdx - 1);
+      renderSceneStrip(); syncSceneForm(); renderAssetsAndChecklist(); scheduleSave();
+    };
+    document.getElementById('moveSceneLeftBtn').onclick = () => {
+      if (currentSceneIdx <= 0) return;
+      [project.scenes[currentSceneIdx - 1], project.scenes[currentSceneIdx]] = [project.scenes[currentSceneIdx], project.scenes[currentSceneIdx - 1]];
+      currentSceneIdx--; renderSceneStrip(); syncSceneForm(); scheduleSave();
+    };
+    document.getElementById('moveSceneRightBtn').onclick = () => {
+      if (currentSceneIdx >= project.scenes.length - 1) return;
+      [project.scenes[currentSceneIdx + 1], project.scenes[currentSceneIdx]] = [project.scenes[currentSceneIdx], project.scenes[currentSceneIdx + 1]];
+      currentSceneIdx++; renderSceneStrip(); syncSceneForm(); scheduleSave();
+    };
+    document.getElementById('goToCkFromSceneBtn').onclick = () => {
+      document.querySelector('[data-tab="tab-assets"]').click();
+    };
+    document.getElementById('quickUploadPropBtn').onclick = () => document.getElementById('quickUploadPropInput').click();
+    document.getElementById('quickUploadPropInput').onchange = async (e) => {
+      if (e.target.files?.length) await ingestImageFiles([...e.target.files], true);
+      e.target.value = '';
+    };
+
+    // Character bindings
+    const chBind = (id, fn) => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => { fn(el); scheduleSave(); });
+      el.addEventListener('change', () => { fn(el); scheduleSave(); });
+    };
+    chBind('chHairStyle', el => { project.character.hairStyle = el.value; });
+    chBind('chShirtPattern', el => { project.character.shirtPattern = el.value; });
+    chBind('chSkinColor', el => { project.character.skinColor = el.value; document.getElementById('chSkinHex').textContent = el.value; });
+    chBind('chHairColor', el => { project.character.hairColor = el.value; document.getElementById('chHairHex').textContent = el.value; });
+    chBind('chShirtColor', el => { project.character.shirtColor = el.value; document.getElementById('chShirtHex').textContent = el.value; });
+    chBind('chAccentColor', el => { project.character.accentColor = el.value; document.getElementById('chAccentHex').textContent = el.value; });
+    chBind('chGlasses', el => { project.character.glasses = el.checked; });
+    chBind('chFlip', el => { project.character.flip = el.checked; });
+    chBind('chOffsetX', el => { project.character.offsetX = parseFloat(el.value); document.getElementById('valCharX').textContent = parseFloat(el.value).toFixed(2); });
+    chBind('chScale', el => { project.character.scale = parseFloat(el.value); document.getElementById('valCharScale').textContent = parseFloat(el.value).toFixed(2); });
+
+    document.querySelectorAll('[data-char-preset]').forEach(btn => {
+      btn.onclick = () => {
+        const p = btn.dataset.charPreset;
+        if (p === 'host') Object.assign(project.character, { hairStyle: 'pendek', shirtPattern: 'kerah', shirtColor: '#2d76d2', accentColor: '#f2c14e', hairColor: '#1f222c', glasses: false });
+        if (p === 'bu_guru') Object.assign(project.character, { hairStyle: 'sanggul', shirtPattern: 'kotak', shirtColor: '#d85b8e', accentColor: '#ffd6e6', hairColor: '#2b2427', glasses: true });
+        if (p === 'detektif') Object.assign(project.character, { hairStyle: 'topi', shirtPattern: 'garis', shirtColor: '#b47f47', accentColor: '#f2e0b6', hairColor: '#4f3622', glasses: true });
+        syncCharForm(); scheduleSave();
+      };
+    });
+
+    // Assets & Chroma Key
+    document.getElementById('batchUploadBtn').onclick = () => document.getElementById('batchUploadInput').click();
+    document.getElementById('batchUploadInput').onchange = async (e) => {
+      if (e.target.files?.length) await ingestImageFiles([...e.target.files], false);
+      e.target.value = '';
+    };
+    document.getElementById('ckAssetSelect').onchange = (e) => {
+      selectedCkAssetId = e.target.value || null;
+      ckTempKeyColor = null;
+      renderAssetsAndChecklist();
+    };
+    ['ckTol', 'ckFeather', 'ckDespill'].forEach(id => {
+      document.getElementById(id).oninput = (e) => {
+        document.getElementById(id === 'ckTol' ? 'valCkTol' : id === 'ckFeather' ? 'valCkFeather' : 'valCkDespill').textContent = e.target.value;
+        refreshCkEditorPreview();
+      };
+    });
+    document.getElementById('ckFloodFill').onchange = refreshCkEditorPreview;
+    document.getElementById('ckAutoCrop').onchange = refreshCkEditorPreview;
+
+    document.querySelectorAll('[data-ck-preset]').forEach(btn => {
+      btn.onclick = () => {
+        const pr = btn.dataset.ckPreset;
+        if (pr === 'auto') ckTempKeyColor = null;
+        if (pr === 'white') ckTempKeyColor = { r: 255, g: 255, b: 255 };
+        if (pr === 'green') ckTempKeyColor = { r: 0, g: 255, b: 0 };
+        if (pr === 'blue') ckTempKeyColor = { r: 0, g: 120, b: 255 };
+        if (pr === 'black') ckTempKeyColor = { r: 0, g: 0, b: 0 };
+        refreshCkEditorPreview();
+      };
+    });
+
+    // Pipet warna ketuk gambar Sebelum
+    document.getElementById('ckBeforeCanvas').onclick = (e) => {
+      if (!ckBeforeImg) return;
+      const cv = e.currentTarget;
+      const rect = cv.getBoundingClientRect();
+      const x = Math.floor(((e.clientX - rect.left) / rect.width) * cv.width);
+      const y = Math.floor(((e.clientY - rect.top) / rect.height) * cv.height);
+      const px = cv.getContext('2d').getImageData(x, y, 1, 1).data;
+      if (px[3] > 20) {
+        ckTempKeyColor = { r: px[0], g: px[1], b: px[2] };
+        refreshCkEditorPreview();
+        showToast(`Warna kunci dipilih: rgb(${px[0]}, ${px[1]}, ${px[2]})`);
+      }
+    };
+
+    document.getElementById('ckApplyBtn').onclick = async () => {
+      const asset = selectedCkAssetId ? project.assets[selectedCkAssetId] : null;
+      if (!asset) return showToast('Pilih gambar terlebih dahulu.');
+      const opts = {
+        tolerance: parseInt(document.getElementById('ckTol').value, 10),
+        feather: parseInt(document.getElementById('ckFeather').value, 10),
+        despill: parseInt(document.getElementById('ckDespill').value, 10),
+        floodFill: document.getElementById('ckFloodFill').checked,
+        autoCrop: document.getElementById('ckAutoCrop').checked,
+        keyColor: ckTempKeyColor
+      };
+      const res = await processChromaKey(asset.origDataUrl, opts);
+      asset.processedDataUrl = res.dataUrl;
+      asset.ckOpts = { ...opts, keyColor: res.keyColor };
+      processedImgCache.set(asset.id, await loadImg(res.dataUrl));
+      project.scenes[currentSceneIdx].prop1 = `asset:${asset.id}`;
+      renderAssetsAndChecklist(); renderSceneStrip(); syncSceneForm(); scheduleSave();
+      showToast(`Chroma Key diterapkan ke Adegan #${currentSceneIdx + 1}!`);
+    };
+
+    document.getElementById('ckDeleteAssetBtn').onclick = () => {
+      if (!selectedCkAssetId || !project.assets[selectedCkAssetId]) return;
+      const delRef = `asset:${selectedCkAssetId}`;
+      project.scenes.forEach(sc => {
+        if (sc.prop1 === delRef) sc.prop1 = 'tanda_tanya';
+        if (sc.prop2 === delRef) sc.prop2 = 'none';
+      });
+      delete project.assets[selectedCkAssetId];
+      processedImgCache.delete(selectedCkAssetId);
+      selectedCkAssetId = null; ckTempKeyColor = null;
+      renderAssetsAndChecklist(); renderSceneStrip(); syncSceneForm(); scheduleSave();
+      showToast('Aset dihapus.');
+    };
+
+    // Audio
+    document.getElementById('uploadAudioBtn').onclick = () => document.getElementById('uploadAudioInput').click();
+    document.getElementById('uploadAudioInput').onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (f) attachAudioBlob(f, f.name);
+      e.target.value = '';
+    };
+    document.getElementById('audioVol').oninput = (e) => {
+      const v = parseFloat(e.target.value);
+      document.getElementById('valAudioVol').textContent = `${Math.round(v * 100)}%`;
+      if (audioGainNode) audioGainNode.gain.value = v;
+      else audioEl.volume = v;
+    };
+    document.getElementById('syncDurationBtn').onclick = syncDurationsToAudio;
+    document.getElementById('clearAudioBtn').onclick = () => {
+      stopPlayback(false);
+      if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+      audioObjectUrl = null; audioDuration = 0;
+      audioEl.removeAttribute('src'); audioEl.style.display = 'none';
+      document.getElementById('audioStatusText').textContent = 'Audio dihapus.';
+      document.getElementById('syncDurationBtn').disabled = true;
+      document.getElementById('clearAudioBtn').disabled = true;
+    };
+
+    document.getElementById('recordMicBtn').onclick = async () => {
+      const btn = document.getElementById('recordMicBtn');
+      if (micRecorder && micRecorder.state === 'recording') {
+        micRecorder.stop();
+        btn.textContent = '● Rekam Mikrofon';
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return showToast('Rekam mikrofon butuh halaman https:// atau localhost (bukan file://).');
+      }
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        micChunks = [];
+        micRecorder = new MediaRecorder(micStream);
+        micRecorder.ondataavailable = (ev) => { if (ev.data.size) micChunks.push(ev.data); };
+        micRecorder.onstop = () => {
+          const blob = new Blob(micChunks, { type: micRecorder.mimeType || 'audio/webm' });
+          micStream.getTracks().forEach(t => t.stop());
+          attachAudioBlob(blob, 'Rekaman Mikrofon');
+        };
+        micRecorder.start();
+        btn.textContent = '■ Stop Rekam';
+        showToast('Sedang merekam... baca naskahmu.');
+      } catch (err) {
+        showToast('Izin mikrofon ditolak atau belum berjalan di https:// / localhost.');
+      }
+    };
+
+    // Export WebM
+    document.getElementById('startExportBtn').onclick = startExport;
+    document.getElementById('cancelExportBtn').onclick = finishExport;
+
+    // Proyek
+    document.getElementById('projTitleInput').value = project.title;
+    document.getElementById('projTitleInput').oninput = (e) => {
+      project.title = e.target.value;
+      renderSceneStrip(); scheduleSave();
+    };
+    document.getElementById('saveProjectBtn').onclick = () => saveProjectToDB(true);
+    document.getElementById('resetDemoBtn').onclick = () => {
+      if (!confirm('Reset proyek ke demo 60 detik "Asal Mula Stapler"?')) return;
+      project = createDemoProject();
+      processedImgCache.clear(); selectedCkAssetId = null; currentSceneIdx = 0; currentTime = 0;
+      document.getElementById('projTitleInput').value = project.title;
+      renderSceneStrip(); syncSceneForm(); syncCharForm(); renderAssetsAndChecklist();
+      scheduleSave();
+      showToast('Demo Asal Mula Stapler dimuat ulang.');
+    };
+    document.getElementById('exportJsonBtn').onclick = () => {
+      const incImg = document.getElementById('exportIncludeImages').checked;
+      const out = { ...project, assets: incImg ? project.assets : {} };
+      const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${(project.title || 'stickman-project').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      showToast('File JSON diekspor.');
+    };
+    document.getElementById('importJsonBtn').onclick = () => document.getElementById('importJsonInput').click();
+    document.getElementById('importJsonInput').onchange = async (e) => {
+      const f = e.target.files?.[0];
+      if (f) applyImportedJson(await f.text());
+      e.target.value = '';
+    };
+    document.getElementById('openPasteJsonBtn').onclick = () => document.getElementById('pasteJsonModal').classList.add('open');
+    const closePaste = () => document.getElementById('pasteJsonModal').classList.remove('open');
+    document.getElementById('closePasteModalBtn').onclick = closePaste;
+    document.getElementById('cancelPasteJsonBtn').onclick = closePaste;
+    document.getElementById('confirmPasteJsonBtn').onclick = () => {
+      if (applyImportedJson(document.getElementById('pasteJsonText').value)) closePaste();
+    };
+    document.getElementById('autoSplitScriptBtn').onclick = () => autoSplitScriptToScenes(document.getElementById('autoScriptInput').value);
+  }
+
+  /* =========================================================
+   * BOOTSTRAP
+   * =======================================================*/
+  async function boot() {
+    bindUI();
+    await loadProjectFromDB();
+    document.getElementById('projTitleInput').value = project.title;
+    renderSceneStrip();
+    syncSceneForm();
+    syncCharForm();
+    renderAssetsAndChecklist();
+
+    // Coba nyalakan Three.js saat skrip defer selesai dimuat (aman untuk koneksi seluler)
+    let threeTries = 0;
+    const tryThree = () => {
+      if (initThreeIfPossible()) { updateRenderBadge(); return; }
+      if (++threeTries < 6) setTimeout(tryThree, 800);
+      else updateRenderBadge();
+    };
+    setTimeout(tryThree, 350);
+
+    requestAnimationFrame(tick);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
