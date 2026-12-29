@@ -1,0 +1,3320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0d111a" />
+<title>Stickman Studio 2.5D v2 — Anima2D Studio</title>
+<style>
+  :root {
+    --bg: #0c1018;
+    --panel: #141a26;
+    --panel2: #1b2333;
+    --border: #2a3449;
+    --text: #eef2ff;
+    --muted: #93a1be;
+    --accent: #3b82f6;
+    --accent2: #22d3ee;
+    --success: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --radius: 12px;
+    --tap: 40px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    line-height: 1.35;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom, 16px);
+  }
+  header.topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: rgba(12,16,24,0.95);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 7px; min-width: 0;
+  }
+  .brand-logo {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: linear-gradient(135deg, #3b82f6, #06b6d4);
+    display: grid; place-items: center; font-weight: 900; font-size: 14px; color: #fff;
+    flex-shrink: 0; box-shadow: 0 2px 8px rgba(59,130,246,0.35);
+  }
+  .brand-title { font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { font-size: 10px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .badge {
+    display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px;
+    font-size: 9px; font-weight: 700; letter-spacing: 0.3px;
+    background: #1f2a40; color: var(--accent2); border: 1px solid #30415f;
+  }
+  .badge.ok { color: #6ee7b7; border-color: #065f46; background: #062f26; }
+  .badge.warn { color: #fcd34d; border-color: #78350f; background: #3b1d06; }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .ratio-pills { display: flex; gap: 2px; background: var(--panel); padding: 2px; border-radius: 8px; border: 1px solid var(--border); }
+  .ratio-pills button {
+    border: 0; background: transparent; color: var(--muted);
+    font-size: 10px; font-weight: 700; padding: 5px 6px; border-radius: 6px; cursor: pointer;
+  }
+  .ratio-pills button.active { background: var(--accent); color: #fff; }
+  button.btn {
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    padding: 7px 10px;
+    border-radius: 9px;
+    font-weight: 700; font-size: 12px;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    min-height: 36px;
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+  button.btn:active { transform: scale(0.97); }
+  button.btn.primary { background: linear-gradient(135deg, #2563eb, #0284c7); border-color: #38bdf8; color: #fff; }
+  button.btn.success { background: #059669; border-color: #34d399; color: #fff; }
+  button.btn.warn { background: #b45309; border-color: #fbbf24; color: #fff; }
+  button.btn.danger { background: #991b1b; border-color: #f87171; color: #fff; }
+  button.btn.sm { padding: 5px 8px; font-size: 11px; min-height: 30px; }
+  button.btn.xs { padding: 3px 6px; font-size: 10px; min-height: 24px; border-radius: 6px; }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Preview stage */
+  .workspace {
+    display: flex; flex-direction: column;
+    max-width: 1280px; width: 100%; margin: 0 auto;
+  }
+  @media (min-width: 900px) {
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(360px, 1.05fr) minmax(380px, 0.95fr);
+      gap: 12px;
+      padding: 12px;
+      align-items: start;
+    }
+    .stage-col { position: sticky; top: 58px; }
+  }
+  .stage-card {
+    background: #070a10;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+  }
+  @media (min-width: 900px) {
+    .stage-card { border: 1px solid var(--border); border-radius: var(--radius); }
+  }
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: min(44vh, 390px);
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, #141b28, #07090e);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #1e2638;
+  }
+  @media (min-width: 900px) {
+    .canvas-wrap { height: 62vh; max-height: 620px; }
+  }
+  #previewCanvas {
+    max-width: 100%; max-height: 100%;
+    width: auto; height: auto;
+    border-radius: 6px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.65);
+    display: block;
+    background: #111;
+  }
+  .stage-hud {
+    position: absolute; top: 6px; left: 6px; right: 6px;
+    display: flex; justify-content: space-between; pointer-events: none;
+  }
+  .hud-pill {
+    background: rgba(0,0,0,0.62); color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.14);
+    font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 999px;
+    backdrop-filter: blur(4px);
+  }
+  .transport {
+    display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: nowrap;
+  }
+  .transport .scrub {
+    flex: 1; min-width: 60px; accent-color: var(--accent2); height: 24px;
+  }
+  .time-readout {
+    font-family: ui-monospace, monospace; font-size: 11px; color: var(--muted);
+    white-space: nowrap; min-width: 72px; text-align: right;
+  }
+
+  /* Scene Strip */
+  .scene-strip-wrap {
+    padding: 8px 10px 4px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 900px) {
+    .scene-strip-wrap {
+      margin-top: 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--panel);
+      padding: 8px;
+    }
+  }
+  .strip-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px; gap: 6px;
+  }
+  .strip-head span { font-weight: 700; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .scene-strip {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+  .scene-chip {
+    flex: 0 0 auto;
+    min-width: 108px; max-width: 140px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 8px;
+    cursor: pointer;
+    position: relative;
+  }
+  .scene-chip.active {
+    border-color: var(--accent2);
+    background: #17253d;
+    box-shadow: 0 0 0 1px var(--accent2);
+  }
+  .scene-chip .sc-top { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: var(--accent2); }
+  .scene-chip .sc-txt { font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .scene-chip .sc-meta { font-size: 9px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+  /* Tabs & Controls */
+  .controls-col { display: flex; flex-direction: column; }
+  nav.tabs {
+    position: sticky; top: 45px; z-index: 30;
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  @media (min-width: 900px) {
+    nav.tabs { position: static; border: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; overflow: hidden; }
+  }
+  nav.tabs button {
+    border: 0; background: transparent; color: var(--muted);
+    padding: 10px 4px; font-size: 11px; font-weight: 700;
+    cursor: pointer; border-bottom: 2px solid transparent;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  nav.tabs button.active {
+    color: var(--accent2); border-bottom-color: var(--accent2); background: rgba(34,211,238,0.06);
+  }
+  .tab-panel {
+    display: none; padding: 10px; background: var(--bg);
+  }
+  @media (min-width: 900px) {
+    .tab-panel { background: var(--panel); border: 1px solid var(--border); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
+  }
+  .tab-panel.active { display: block; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+    margin-bottom: 10px;
+  }
+  @media (min-width: 900px) {
+    .card { background: var(--panel2); }
+  }
+  .card-title {
+    font-weight: 800; font-size: 12px; color: #dbeafe;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; gap: 6px;
+  }
+  label.field { display: block; margin-bottom: 8px; }
+  label.field:last-child { margin-bottom: 0; }
+  label.field > span {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 4px;
+  }
+  label.field > span b { color: var(--accent2); font-family: ui-monospace, monospace; }
+  input[type="text"], input[type="number"], textarea, select {
+    width: 100%;
+    background: #0d1320;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 9px;
+    font-size: 13px;
+    font-family: inherit;
+    min-height: 36px;
+  }
+  textarea { resize: vertical; min-height: 68px; line-height: 1.4; }
+  input[type="range"] { width: 100%; accent-color: var(--accent2); margin: 2px 0; height: 24px; }
+  input[type="color"] {
+    width: 100%; height: 34px; padding: 2px; border-radius: 8px;
+    border: 1px solid var(--border); background: #0d1320; cursor: pointer;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .toggle-row:last-child { border-bottom: 0; }
+  .toggle-row span { font-size: 12px; color: var(--text); }
+  input[type="checkbox"].switch {
+    width: 20px; height: 20px; accent-color: var(--accent2); cursor: pointer;
+  }
+
+  /* Asset preview box */
+  .asset-preview-box {
+    display: flex; align-items: center; gap: 10px;
+    background: repeating-conic-gradient(#1d2534 0% 25%, #131926 0% 50%) 50% / 14px 14px;
+    border: 1px solid var(--border); border-radius: 9px; padding: 8px;
+    min-height: 76px;
+  }
+  .asset-preview-box img, .asset-preview-box canvas {
+    max-width: 72px; max-height: 72px; border-radius: 6px; object-fit: contain;
+    background: transparent;
+  }
+  .file-btn { position: relative; overflow: hidden; display: inline-flex; }
+  .file-btn input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+
+  /* Progress & Modal */
+  .progress-bar {
+    height: 10px; background: #0c1220; border: 1px solid var(--border);
+    border-radius: 999px; overflow: hidden; margin: 6px 0;
+  }
+  .progress-bar > div {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #3b82f6, #22d3ee, #10b981);
+    transition: width 0.12s linear;
+  }
+  .hint { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .proj-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: #0d1320; border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 8px; margin-bottom: 6px;
+  }
+  .proj-item .p-info { min-width: 0; flex: 1; }
+  .proj-item .p-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .proj-item .p-meta { font-size: 10px; color: var(--muted); }
+  .export-video-preview {
+    width: 100%; max-height: 260px; border-radius: 10px; background: #000; margin-top: 8px; border: 1px solid var(--border);
+  }
+  .toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(90px);
+    background: #10203a; color: #e0f2fe; border: 1px solid #38bdf8;
+    padding: 9px 14px; border-radius: 999px; font-weight: 700; font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+    z-index: 100; transition: transform 0.22s ease; pointer-events: none; max-width: 92vw; text-align: center;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .chip-group { display: flex; flex-wrap: wrap; gap: 5px; }
+  .opt-chip {
+    border: 1px solid var(--border); background: #0e1422; color: var(--muted);
+    padding: 5px 8px; border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .opt-chip.active { background: #1e3a5f; color: #e0f2fe; border-color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">S</div>
+    <div style="min-width:0">
+      <div class="brand-title">Stickman Studio 2.5D <span style="color:var(--accent2)">v2</span></div>
+      <div class="brand-sub">
+        <span id="engineBadge" class="badge">3D/2D...</span>
+        <span id="saveBadge" class="badge ok">Tersimpan</span>
+      </div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <div class="ratio-pills" id="ratioBar" title="Rasio Layar">
+      <button data-ratio="9:16" class="active">9:16</button>
+      <button data-ratio="1:1">1:1</button>
+      <button data-ratio="4:3">4:3</button>
+      <button data-ratio="16:9">16:9</button>
+    </div>
+    <button class="btn primary sm" id="btnTopExport">🎬 Ekspor</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <div class="stage-col">
+    <div class="stage-card">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="previewCanvas" width="720" height="1280"></canvas>
+        <div class="stage-hud">
+          <div class="hud-pill" id="hudScene">Scene 1/1</div>
+          <div class="hud-pill" id="hudCam">FOV 56° • Z 0.0</div>
+        </div>
+      </div>
+      <div class="transport">
+        <button class="btn sm" id="btnPrev" title="Adegan Sebelumnya">⏮</button>
+        <button class="btn primary sm" id="btnPlay" style="min-width:68px">▶ Play</button>
+        <button class="btn sm" id="btnNext" title="Adegan Berikutnya">⏭</button>
+        <input type="range" class="scrub" id="timelineScrub" min="0" max="1000" value="0" />
+        <div class="time-readout" id="timeReadout">0.0 / 0.0s</div>
+        <button class="btn sm" id="btnSafeGuide" title="Garis Area Aman Shorts/Reels">📐</button>
+      </div>
+    </div>
+
+    <div class="scene-strip-wrap">
+      <div class="strip-head">
+        <span>Timeline Adegan (<span id="sceneCount">0</span>)</span>
+        <div class="row">
+          <button class="btn xs" id="btnMoveLeft" title="Geser Kiri">◀</button>
+          <button class="btn xs" id="btnMoveRight" title="Geser Kanan">▶</button>
+          <button class="btn xs" id="btnDupScene" title="Duplikat">+ Dup</button>
+          <button class="btn xs danger" id="btnDelScene" title="Hapus">Hapus</button>
+          <button class="btn xs primary" id="btnAddScene">+ Baru</button>
+        </div>
+      </div>
+      <div class="scene-strip" id="sceneStrip"></div>
+    </div>
+  </div>
+
+  <div class="controls-col">
+    <nav class="tabs" id="mainTabs">
+      <button class="active" data-tab="tabScene">🎬<span>Adegan</span></button>
+      <button data-tab="tabChar">🧍<span>Karakter</span></button>
+      <button data-tab="tabAsset">🖼️<span>Aset</span></button>
+      <button data-tab="tabScript">🎙️<span>Naskah</span></button>
+      <button data-tab="tabProject">💾<span>Ekspor</span></button>
+    </nav>
+
+    <!-- TAB 1: ADEGAN -->
+    <section class="tab-panel active" id="tabScene">
+      <div class="card">
+        <div class="card-title">
+          <span>Edit Adegan #<span id="curSceneNum">1</span></span>
+          <span id="curSceneDurLabel" class="badge">4.0 dtk</span>
+        </div>
+        <label class="field">
+          <span>Teks Narasi / Subtitle Karaoke</span>
+          <textarea id="scNarration" placeholder="Tulis narasi adegan di sini..."></textarea>
+        </label>
+        <div class="grid2">
+          <label class="field">
+            <span>Kapsul Label Atas (opsional)</span>
+            <input type="text" id="scLabel" placeholder="cth: 1866 • PENEMUAN" />
+          </label>
+          <label class="field">
+            <span>Durasi (detik)</span>
+            <input type="number" id="scDuration" min="1" max="60" step="0.1" value="4" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>26 Latar Ruangan & Cuaca Atmosfer</span>
+          <button class="btn xs" id="btnApplyRoomAll">Terapkan Semua</button>
+        </div>
+        <label class="field">
+          <span>Pilih Latar (3D Cel-Shaded / Fallback 2D)</span>
+          <select id="scRoom"></select>
+        </label>
+        <div class="grid2">
+          <label class="field">
+            <span>Efek Cuaca Dinamis</span>
+            <select id="scWeather"></select>
+          </label>
+          <label class="field">
+            <span>Intensitas Cuaca <b id="valWeatherInt">70%</b></span>
+            <input type="range" id="scWeatherInt" min="0" max="100" value="70" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Kontrol Kamera (Anti-Terpotong)</span>
+          <button class="btn xs primary" id="btnAutoFit">✨ Auto-Fit</button>
+        </div>
+        <div class="grid2">
+          <label class="field">
+            <span>Gerakan Kamera</span>
+            <select id="scCamMove"></select>
+          </label>
+          <label class="field">
+            <span>Tinggi Look-At <b id="valCamY">1.35</b></span>
+            <input type="range" id="scCamY" min="0.5" max="2.5" step="0.05" value="1.35" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Field of View (FOV 40°–85°) <b id="valFov">56°</b></span>
+          <input type="range" id="scFov" min="40" max="85" step="1" value="56" />
+        </label>
+        <label class="field">
+          <span>Z-Offset Jarak Kamera (-1.5 s/d 5.0) <b id="valZOff">0.0</b></span>
+          <input type="range" id="scZOff" min="-1.5" max="5.0" step="0.1" value="0" />
+        </label>
+        <div class="row">
+          <button class="btn xs" id="btnApplyCamAll">Terapkan Kamera ke Semua Adegan</button>
+          <button class="btn xs" id="btnResetCam">Reset Kamera</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Aksi Cepat Karakter di Adegan Ini</span></div>
+        <div class="grid2">
+          <label class="field">
+            <span>Gerakan (10 Preset)</span>
+            <select id="scMotion"></select>
+          </label>
+          <label class="field">
+            <span>Ekspresi (8 Preset)</span>
+            <select id="scExpr"></select>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: KARAKTER -->
+    <section class="tab-panel" id="tabChar">
+      <div class="card">
+        <div class="card-title"><span>Preset Rig Karakter Gempal 2D</span></div>
+        <div class="toggle-row">
+          <span>Tampilkan Karakter</span>
+          <input type="checkbox" class="switch" id="chVisible" checked />
+        </div>
+        <div class="toggle-row">
+          <span>Kedipan Mata Otomatis</span>
+          <input type="checkbox" class="switch" id="chBlink" checked />
+        </div>
+        <div class="toggle-row">
+          <span>Lip-Sync Otomatis (Audio / Simulasi)</span>
+          <input type="checkbox" class="switch" id="chLipSync" checked />
+        </div>
+        <div class="grid2" style="margin-top:8px">
+          <label class="field">
+            <span>Posisi X <b id="valChX">-0.20</b></span>
+            <input type="range" id="chX" min="-0.65" max="0.65" step="0.02" value="-0.20" />
+          </label>
+          <label class="field">
+            <span>Skala Rig <b id="valChScale">1.00</b></span>
+            <input type="range" id="chScale" min="0.55" max="1.6" step="0.05" value="1.0" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Arah Hadap</span>
+          <select id="chFlip">
+            <option value="1">Hadap Kanan (Menghadap Prop)</option>
+            <option value="-1">Hadap Kiri</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Kustomisasi Penampilan</span></div>
+        <div class="grid2">
+          <label class="field">
+            <span>Gaya Rambut</span>
+            <select id="chHair">
+              <option value="spiky">Jambul / Spiky</option>
+              <option value="short">Pendek Rapi</option>
+              <option value="bob">Bob / Panjang</option>
+              <option value="curly">Keriting</option>
+              <option value="beanie">Topi Beanie</option>
+              <option value="bald">Botak / Minimal</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Aksesori</span>
+            <select id="chAcc">
+              <option value="glasses">Kacamata Bulat</option>
+              <option value="none">Tanpa Aksesori</option>
+              <option value="sunglasses">Kacamata Hitam</option>
+              <option value="scarf">Syal Leher</option>
+              <option value="cap">Topi Penjelajah</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid2">
+          <label class="field">
+            <span>Gaya Pakaian</span>
+            <select id="chOutfit">
+              <option value="lab">Jas Lab</option>
+              <option value="tshirt">Kaos Kasual</option>
+              <option value="hoodie">Hoodie</option>
+              <option value="shirt">Kemeja + Dasi</option>
+              <option value="vest">Rompi Klasik</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Tebal Outline <b id="valChOut">5</b>px</span>
+            <input type="range" id="chOutline" min="2" max="9" step="0.5" value="5" />
+          </label>
+        </div>
+        <div class="grid3">
+          <label class="field"><span>Kulit</span><input type="color" id="chSkin" value="#ffdbb5" /></label>
+          <label class="field"><span>Rambut</span><input type="color" id="chHairCol" value="#241c1a" /></label>
+          <label class="field"><span>Baju</span><input type="color" id="chShirtCol" value="#2563eb" /></label>
+        </div>
+        <div class="grid2">
+          <label class="field"><span>Celana</span><input type="color" id="chPantsCol" value="#1e293b" /></label>
+          <label class="field"><span>Aksen/Syal</span><input type="color" id="chAccCol" value="#f59e0b" /></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ASET & CHROMA KEY -->
+    <section class="tab-panel" id="tabAsset">
+      <div class="card">
+        <div class="card-title">
+          <span>Hero Prop Adegan #<span id="assetSceneNum">1</span></span>
+          <button class="btn xs danger" id="btnRemoveProp">Hapus Prop</button>
+        </div>
+        <div class="asset-preview-box">
+          <canvas id="propThumbCanvas" width="72" height="72"></canvas>
+          <div style="flex:1; min-width:0">
+            <div id="propFileName" style="font-weight:700; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Belum ada aset</div>
+            <div class="row" style="margin-top:6px">
+              <label class="btn primary sm file-btn">
+                📤 Unggah Gambar
+                <input type="file" id="inpSingleProp" accept="image/*" />
+              </label>
+              <label class="btn sm file-btn" title="Cocokkan nama file seperti scene1.png, 02.png, atau urut otomatis">
+                📚 Batch Upload
+                <input type="file" id="inpBatchProp" accept="image/*" multiple />
+              </label>
+            </div>
+          </div>
+        </div>
+        <p class="hint" style="margin:6px 0 0">Tip Batch: Beri nama file seperti <code>01_staples.png</code>, <code>scene2.png</code>, atau <code>adegan_3.jpg</code> agar otomatis cocok ke slot adegan.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Chroma Key Otomatis (Hapus Latar)</span>
+          <button class="btn xs primary" id="btnAutoKey">🎯 Auto Deteksi</button>
+        </div>
+        <div class="toggle-row">
+          <span>Aktifkan Chroma Key</span>
+          <input type="checkbox" class="switch" id="ckEnabled" />
+        </div>
+        <div class="grid2" style="margin-top:6px">
+          <label class="field">
+            <span>Warna Latar Kunci</span>
+            <input type="color" id="ckColor" value="#00ff00" />
+          </label>
+          <label class="field">
+            <span>Preset Warna Cepat</span>
+            <div class="row">
+              <button class="btn xs" data-ckpreset="#00ff00" style="background:#16a34a;color:#fff">Hijau</button>
+              <button class="btn xs" data-ckpreset="#0055ff" style="background:#2563eb;color:#fff">Biru</button>
+              <button class="btn xs" data-ckpreset="#ffffff" style="background:#e2e8f0;color:#111">Putih</button>
+            </div>
+          </label>
+        </div>
+        <label class="field">
+          <span>Toleransi Warna <b id="valCkTol">85</b></span>
+          <input type="range" id="ckTol" min="5" max="200" value="85" />
+        </label>
+        <div class="grid2">
+          <label class="field">
+            <span>Haluskan Tepi <b id="valCkFeather">28</b></span>
+            <input type="range" id="ckFeather" min="0" max="100" value="28" />
+          </label>
+          <label class="field">
+            <span>Spill Guard <b id="valCkSpill">40%</b></span>
+            <input type="range" id="ckSpill" min="0" max="100" value="40" />
+          </label>
+        </div>
+        <button class="btn sm" id="btnApplyCkAll" style="width:100%">Terapkan Chroma Key ke Semua Aset</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Posisi & Animasi Prop</span></div>
+        <div class="grid2">
+          <label class="field">
+            <span>Posisi X <b id="valPropX">0.26</b></span>
+            <input type="range" id="propX" min="-0.75" max="0.75" step="0.02" value="0.26" />
+          </label>
+          <label class="field">
+            <span>Posisi Y <b id="valPropY">-0.04</b></span>
+            <input type="range" id="propY" min="-0.5" max="0.5" step="0.02" value="-0.04" />
+          </label>
+        </div>
+        <div class="grid2">
+          <label class="field">
+            <span>Skala Prop <b id="valPropScale">0.34</b></span>
+            <input type="range" id="propScale" min="0.12" max="0.85" step="0.02" value="0.34" />
+          </label>
+          <label class="field">
+            <span>Animasi Prop</span>
+            <select id="propAnim">
+              <option value="float">Mengambang Halus</option>
+              <option value="pop">Pop-In + Diam</option>
+              <option value="bounce">Memantul Ringan</option>
+              <option value="pulse">Denyut Fokus</option>
+              <option value="none">Diam</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: NASKAH, AUDIO & SUBTITLE -->
+    <section class="tab-panel" id="tabScript">
+      <div class="card">
+        <div class="card-title">
+          <span>Auto Split Naskah ke Adegan</span>
+          <div class="row">
+            <button class="btn xs" id="btnLoadSampleID">Contoh ID</button>
+            <button class="btn xs" id="btnLoadSampleEN">Sample EN</button>
+          </div>
+        </div>
+        <textarea id="bulkScript" style="min-height:92px" placeholder="Tempel naskah lengkap di sini. Setiap kalimat atau baris akan otomatis dipecah menjadi adegan + auto-pilih latar, gerakan & ekspresi..."></textarea>
+        <div class="grid2" style="margin-top:8px">
+          <label class="field">
+            <span>Rata-rata Kecepatan (kata/dtk)</span>
+            <input type="number" id="splitWps" min="1.2" max="5" step="0.1" value="2.6" />
+          </label>
+          <label class="field">
+            <span>Mode Pecah</span>
+            <select id="splitMode">
+              <option value="sentence">Per Kalimat (Disarankan)</option>
+              <option value="line">Per Baris Baru</option>
+            </select>
+          </label>
+        </div>
+        <button class="btn primary sm" id="btnSplitScript" style="width:100%">⚡ Pecah Otomatis Menjadi Storyboard</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Voiceover Audio & Sinkronisasi Durasi</span>
+          <span id="audioBadge" class="badge">Tanpa Audio</span>
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <label class="btn primary sm file-btn">
+            🎵 Unggah Voiceover
+            <input type="file" id="inpAudioFile" accept="audio/*" />
+          </label>
+          <button class="btn warn sm" id="btnRecMic">🎤 Rekam Mic</button>
+          <button class="btn sm danger" id="btnClearAudio" disabled>Hapus</button>
+        </div>
+        <div id="audioInfo" class="hint" style="margin-bottom:8px">Belum ada file suara. Durasi adegan mengikuti pengaturan manual.</div>
+        <div class="grid2">
+          <button class="btn success sm" id="btnSyncAudio" disabled>⏱ Auto-Sync Durasi</button>
+          <label class="field" style="margin:0">
+            <span>Volume <b id="valAudioVol">100%</b></span>
+            <input type="range" id="audioVol" min="0" max="150" value="100" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Gaya Subtitle Karaoke & Kapsul Label</span></div>
+        <div class="toggle-row">
+          <span>Tampilkan Subtitle Karaoke</span>
+          <input type="checkbox" class="switch" id="subEnabled" checked />
+        </div>
+        <div class="toggle-row">
+          <span>Tampilkan Kapsul Label Atas</span>
+          <input type="checkbox" class="switch" id="lblEnabled" checked />
+        </div>
+        <div class="grid2" style="margin-top:6px">
+          <label class="field">
+            <span>Ukuran Font <b id="valSubSize">100%</b></span>
+            <input type="range" id="subSize" min="65" max="140" value="100" />
+          </label>
+          <label class="field">
+            <span>Posisi Y Subtitle <b id="valSubY">86%</b></span>
+            <input type="range" id="subY" min="62" max="94" value="86" />
+          </label>
+        </div>
+        <div class="grid3">
+          <label class="field"><span>Sorot Kata</span><input type="color" id="subHighlight" value="#facc15" /></label>
+          <label class="field"><span>Teks Utama</span><input type="color" id="subColor" value="#ffffff" /></label>
+          <label class="field"><span>Aksen Kapsul</span><input type="color" id="lblColor" value="#22d3ee" /></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PROYEK, JSON & EKSPOR WEBM -->
+    <section class="tab-panel" id="tabProject">
+      <div class="card">
+        <div class="card-title"><span>Ekspor Video WebM Real-Time</span></div>
+        <div class="grid2">
+          <label class="field">
+            <span>Resolusi Output</span>
+            <select id="expRes">
+              <option value="720">720p (Cepat & Stabil HP)</option>
+              <option value="1080">1080p Full HD</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Frame Rate (FPS)</span>
+            <select id="expFps">
+              <option value="30">30 FPS (Halus)</option>
+              <option value="24">24 FPS (Ringan)</option>
+            </select>
+          </label>
+        </div>
+        <div class="row" style="margin-top:4px">
+          <button class="btn success" id="btnExportWebm" style="flex:1">🎬 Mulai Render & Unduh WebM</button>
+          <button class="btn danger" id="btnCancelExport" style="display:none">Batal</button>
+        </div>
+        <div class="progress-bar" id="expProgWrap" style="display:none"><div id="expProgBar"></div></div>
+        <div class="hint" id="expStatus" style="margin-top:4px">Siap ekspor. Audio, subtitle karaoke, kapsul teks, efek cuaca & rig direkam langsung ke WebM (VP9/VP8).</div>
+        <div id="expPreviewArea"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Mode Render Engine</span></div>
+        <div class="grid2">
+          <label class="field">
+            <span>Engine Latar</span>
+            <select id="setEngine">
+              <option value="auto">Auto (3D Three.js → 2D Fallback)</option>
+              <option value="3d">Paksa 3D Cel-Shaded</option>
+              <option value="2d">Paksa 2D Perspective (Super Ringan)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Nama Proyek</span>
+            <input type="text" id="projName" value="Asal Usul Staples" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Impor / Ekspor Storyboard JSON</span></div>
+        <div class="row">
+          <button class="btn sm primary" id="btnExportJson">⬇ Ekspor JSON</button>
+          <label class="btn sm file-btn">
+            ⬆ Impor JSON
+            <input type="file" id="inpImportJson" accept=".json,application/json" />
+          </label>
+          <button class="btn sm" id="btnCopyJson">📋 Salin JSON</button>
+        </div>
+        <p class="hint" style="margin:6px 0 0">Mendukung format JSON lengkap maupun ringkas (<code>narration/text</code>, <code>label</code>, <code>room/bg</code>, <code>weather</code>, <code>motion</code>, <code>expression</code>, <code>duration</code>, <code>camera</code>).</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Penyimpanan Lokal (IndexedDB)</span>
+          <button class="btn xs primary" id="btnNewProject">+ Proyek Baru</button>
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <button class="btn sm success" id="btnSaveSlot" style="flex:1">💾 Simpan ke Slot</button>
+        </div>
+        <div id="projectList"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast">Siap!</div>
+
+<!-- Three.js r128 with graceful offline 2D fallback -->
+<script>
+window.__threeFailed = false;
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__threeFailed=true;"></script>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== CONSTANTS & PRESETS ==================== */
+  const RATIOS = {
+    '9:16': { w720: 720, h720: 1280, w1080: 1080, h1080: 1920, defaultFov: 56, defaultZ: 0.6 },
+    '1:1':  { w720: 720, h720: 720,  w1080: 1080, h1080: 1080, defaultFov: 54, defaultZ: 0.0 },
+    '4:3':  { w720: 960, h720: 720,  w1080: 1440, h1080: 1080, defaultFov: 52, defaultZ: -0.2 },
+    '16:9': { w720: 1280, h720: 720, w1080: 1920, h1080: 1080, defaultFov: 50, defaultZ: -0.4 }
+  };
+
+  // All 26 exact backgrounds grouped across 4 categories
+  const ROOMS = [
+    // Dalam Ruangan & Kerja (8)
+    { id: 'modern_desk',        cat: 'Dalam Ruangan & Kerja', name: 'Meja Modern',           indoor: true,  sky: '#1d2b44', wall: '#283652', floor: '#3c4657', accent: '#38bdf8', props: 'desk_modern' },
+    { id: 'classic_workshop',   cat: 'Dalam Ruangan & Kerja', name: 'Bengkel Klasik',        indoor: true,  sky: '#3d2c1e', wall: '#5c412d', floor: '#47301e', accent: '#f59e0b', props: 'workshop_wood' },
+    { id: 'archive_library',    cat: 'Dalam Ruangan & Kerja', name: 'Arsip & Pustaka',       indoor: true,  sky: '#2c2219', wall: '#4b3828', floor: '#3a291a', accent: '#eab308', props: 'bookshelves' },
+    { id: 'kitchen',            cat: 'Dalam Ruangan & Kerja', name: 'Dapur',                 indoor: true,  sky: '#d9e6ea', wall: '#e2e8f0', floor: '#94a3b8', accent: '#0ea5e9', props: 'kitchen' },
+    { id: 'science_lab',        cat: 'Dalam Ruangan & Kerja', name: 'Laboratorium Sains',    indoor: true,  sky: '#c7e3ee', wall: '#dceef5', floor: '#8ca6b8', accent: '#06b6d4', props: 'lab' },
+    { id: 'vintage_office',     cat: 'Dalam Ruangan & Kerja', name: 'Kantor Tempo Dulu',     indoor: true,  sky: '#4b3c28', wall: '#6e5b3f', floor: '#4a3622', accent: '#d97706', props: 'vintage_office' },
+    { id: 'royal_palace',       cat: 'Dalam Ruangan & Kerja', name: 'Istana Kerajaan',       indoor: true,  sky: '#3b1d2f', wall: '#5c243a', floor: '#d6c196', accent: '#fbbf24', props: 'palace' },
+    { id: 'classroom',          cat: 'Dalam Ruangan & Kerja', name: 'Ruang Kelas',           indoor: true,  sky: '#d8e2dc', wall: '#e7dfd1', floor: '#b08968', accent: '#16a34a', props: 'classroom' },
+    // Industri & Komersial (5)
+    { id: 'pedestal_stage',     cat: 'Industri & Komersial',  name: 'Panggung Pedestal',     indoor: true,  sky: '#111827', wall: '#1f2937', floor: '#0f172a', accent: '#22d3ee', props: 'pedestal' },
+    { id: 'factory_floor',      cat: 'Industri & Komersial',  name: 'Lantai Pabrik',         indoor: true,  sky: '#2c353d', wall: '#46515b', floor: '#333940', accent: '#f97316', props: 'factory' },
+    { id: 'traditional_market', cat: 'Industri & Komersial',  name: 'Pasar Tradisional',     indoor: false, sky: '#7dd3fc', wall: '#f59e0b', floor: '#78716c', accent: '#ef4444', props: 'market' },
+    { id: 'old_apothecary',     cat: 'Industri & Komersial',  name: 'Toko/Apotek Lama',      indoor: true,  sky: '#2e382e', wall: '#465446', floor: '#513c2a', accent: '#84cc16', props: 'apothecary' },
+    { id: 'machine_shop',       cat: 'Industri & Komersial',  name: 'Bengkel Mesin',         indoor: true,  sky: '#23272e', wall: '#38404b', floor: '#2b3038', accent: '#eab308', props: 'machine_shop' },
+    // Alam & Pedesaan (9)
+    { id: 'open_park',          cat: 'Alam & Pedesaan',       name: 'Taman Terbuka',         indoor: false, sky: '#60a5fa', wall: '#86efac', floor: '#4ade80', accent: '#22c55e', props: 'park' },
+    { id: 'muddy_road',         cat: 'Alam & Pedesaan',       name: 'Jalan Becek',           indoor: false, sky: '#64748b', wall: '#71614b', floor: '#5b4632', accent: '#94a3b8', props: 'muddy_road' },
+    { id: 'dense_jungle',       cat: 'Alam & Pedesaan',       name: 'Hutan Rimba',           indoor: false, sky: '#14532d', wall: '#166534', floor: '#2b3d1f', accent: '#4ade80', props: 'jungle' },
+    { id: 'country_road',       cat: 'Alam & Pedesaan',       name: 'Jalan Pedesaan',        indoor: false, sky: '#7dd3fc', wall: '#a3e635', floor: '#8d7658', accent: '#f59e0b', props: 'country_road' },
+    { id: 'old_village',        cat: 'Alam & Pedesaan',       name: 'Pedesaan Zaman Dulu',   indoor: false, sky: '#fcd34d', wall: '#b48a5a', floor: '#7c6244', accent: '#ea580c', props: 'village' },
+    { id: 'prehistoric_cave',   cat: 'Alam & Pedesaan',       name: 'Goa Prasejarah',        indoor: true,  sky: '#1c1917', wall: '#44403c', floor: '#57534e', accent: '#f97316', props: 'cave' },
+    { id: 'desert',             cat: 'Alam & Pedesaan',       name: 'Padang Pasir',          indoor: false, sky: '#fb923c', wall: '#fcd34d', floor: '#e2b56e', accent: '#d97706', props: 'desert' },
+    { id: 'snowy_mountains',    cat: 'Alam & Pedesaan',       name: 'Pegunungan Salju',      indoor: false, sky: '#93c5fd', wall: '#e2e8f0', floor: '#f1f5f9', accent: '#38bdf8', props: 'snow' },
+    { id: 'beach_harbor',       cat: 'Alam & Pedesaan',       name: 'Pantai/Pelabuhan',      indoor: false, sky: '#38bdf8', wall: '#0284c7', floor: '#f3d79e', accent: '#0ea5e9', props: 'beach' },
+    // Kota & Khusus (4)
+    { id: 'city_street',        cat: 'Kota & Khusus',         name: 'Jalanan Kota',          indoor: false, sky: '#93c5fd', wall: '#64748b', floor: '#475569', accent: '#facc15', props: 'city' },
+    { id: 'busy_city',          cat: 'Kota & Khusus',         name: 'Suasana Kota Ramai',    indoor: false, sky: '#60a5fa', wall: '#475569', floor: '#334155', accent: '#f43f5e', props: 'busy_city' },
+    { id: 'neon_night_city',    cat: 'Kota & Khusus',         name: 'Kota Malam Neon',       indoor: false, sky: '#09091a', wall: '#181833', floor: '#131326', accent: '#f472b6', props: 'neon_city' },
+    { id: 'outer_space',        cat: 'Kota & Khusus',         name: 'Luar Angkasa',          indoor: false, sky: '#030712', wall: '#0b1026', floor: '#1e293b', accent: '#a78bfa', props: 'space' }
+  ];
+  const ROOM_MAP = Object.fromEntries(ROOMS.map(r => [r.id, r]));
+
+  // 6 Dynamic atmospheric weather effects (+ none)
+  const WEATHERS = [
+    { id: 'none',      name: 'Cerah / Tidak Ada' },
+    { id: 'rain',      name: 'Hujan Deras' },
+    { id: 'snow',      name: 'Salju Turun' },
+    { id: 'dust',      name: 'Partikel Debu Cahaya' },
+    { id: 'fireflies', name: 'Kunang-Kunang' },
+    { id: 'fog',       name: 'Kabut Atmosfer' },
+    { id: 'leaves',    name: 'Daun Gugur' }
+  ];
+
+  // 10 Motion presets
+  const MOTIONS = [
+    { id: 'idle',       name: '1. Idle (Bernapas)' },
+    { id: 'talk',       name: '2. Bicara & Gestur' },
+    { id: 'walk',       name: '3. Berjalan' },
+    { id: 'point_prop', name: '4. Menunjuk Aset' },
+    { id: 'wave',       name: '5. Melambai' },
+    { id: 'think',      name: '6. Berpikir' },
+    { id: 'explain',    name: '7. Menjelaskan (2 Tangan)' },
+    { id: 'excited',    name: '8. Melompat Antusias' },
+    { id: 'shrug',      name: '9. Mengangkat Bahu' },
+    { id: 'present',    name: '10. Showcase / Presentasi' }
+  ];
+
+  // 8 Expression presets
+  const EXPRESSIONS = [
+    { id: 'happy',    name: '1. Senang' },
+    { id: 'neutral',  name: '2. Netral' },
+    { id: 'excited',  name: '3. Antusias' },
+    { id: 'confused', name: '4. Bingung' },
+    { id: 'angry',    name: '5. Marah' },
+    { id: 'shocked',  name: '6. Terkejut' },
+    { id: 'sad',      name: '7. Sedih' },
+    { id: 'smug',     name: '8. Percaya Diri' }
+  ];
+
+  const CAM_MOVES = [
+    { id: 'static',     name: 'Statis' },
+    { id: 'zoom_in',    name: 'Slow Zoom In' },
+    { id: 'zoom_out',   name: 'Slow Zoom Out' },
+    { id: 'pan_lr',     name: 'Pan Kiri → Kanan' },
+    { id: 'pan_rl',     name: 'Pan Kanan → Kiri' },
+    { id: 'handheld',   name: 'Handheld Halus' }
+  ];
+
+  const SAMPLE_ID = [
+    { label: 'HOOK • BENDA HARIAN', room: 'modern_desk', weather: 'dust', motion: 'point_prop', expression: 'excited', camMove: 'zoom_in', duration: 4.0, narration: 'Pernah kepikiran siapa orang pertama yang menciptakan staples di meja kerjamu?' },
+    { label: '1866 • BENGKEL', room: 'classic_workshop', weather: 'dust', motion: 'explain', expression: 'neutral', camMove: 'pan_lr', duration: 4.5, narration: 'Di tahun 1866, George McGill merancang penjepit kertas kuningan pertama yang unik.' },
+    { label: 'MASALAH KERTAS', room: 'vintage_office', weather: 'none', motion: 'think', expression: 'confused', camMove: 'handheld', duration: 4.2, narration: 'Sebelumnya, dokumen penting harus diikat pita atau dilem agar tidak berantakan.' },
+    { label: 'REVOLUSI PABRIK', room: 'factory_floor', weather: 'fog', motion: 'present', expression: 'shocked', camMove: 'zoom_out', duration: 4.5, narration: 'Barulah mesin modern membuat satu strip kawat staples bisa menembus puluhan lembar dalam sekejap.' },
+    { label: 'PENUTUP', room: 'pedestal_stage', weather: 'fireflies', motion: 'wave', expression: 'smug', camMove: 'zoom_in', duration: 3.8, narration: 'Kecil, murah, tapi dipakai di seluruh dunia hingga hari ini. Follow untuk asal-usul berikutnya!' }
+  ];
+
+  const SAMPLE_EN = [
+    { label: 'ORIGIN HOOK', room: 'modern_desk', weather: 'dust', motion: 'point_prop', expression: 'excited', camMove: 'zoom_in', duration: 4.0, narration: 'Have you ever wondered who invented the humble stapler sitting on your desk?' },
+    { label: '1866 • PATENT', room: 'classic_workshop', weather: 'dust', motion: 'explain', expression: 'neutral', camMove: 'pan_lr', duration: 4.5, narration: 'Back in 1866, George McGill patented a small brass paper fastener that changed offices forever.' },
+    { label: 'THE OLD PROBLEM', room: 'archive_library', weather: 'none', motion: 'think', expression: 'confused', camMove: 'handheld', duration: 4.2, narration: 'Before staples existed, clerks wasted hours sewing sheets with ribbons and hot wax.' },
+    { label: 'MASS PRODUCTION', room: 'factory_floor', weather: 'fog', motion: 'present', expression: 'shocked', camMove: 'zoom_out', duration: 4.5, narration: 'Then steel strip cartridges turned a slow workshop tool into a rapid global standard.' },
+    { label: 'OUTRO', room: 'pedestal_stage', weather: 'fireflies', motion: 'wave', expression: 'smug', camMove: 'zoom_in', duration: 3.8, narration: 'Simple design, huge impact. Subscribe for more everyday invention stories!' }
+  ];
+
+  /* ==================== DEFAULT STATE ==================== */
+  function makeScene(overrides = {}) {
+    const r = RATIOS[state?.project?.ratio || '9:16'];
+    return {
+      id: 'sc_' + Math.random().toString(36).slice(2, 9),
+      narration: overrides.narration || 'Adegan baru di Stickman Studio 2.5D.',
+      label: overrides.label || '',
+      room: overrides.room || 'modern_desk',
+      weather: overrides.weather || 'none',
+      weatherInt: overrides.weatherInt ?? 70,
+      camMove: overrides.camMove || 'zoom_in',
+      camY: overrides.camY ?? 1.35,
+      fov: overrides.fov ?? (r ? r.defaultFov : 56),
+      zOffset: overrides.zOffset ?? (r ? r.defaultZ : 0.6),
+      motion: overrides.motion || 'talk',
+      expression: overrides.expression || 'happy',
+      duration: overrides.duration ?? 4.0,
+      prop: overrides.prop || null, // { name, dataUrl, x, y, scale, anim, ck: { enabled, color, tol, feather, spill } }
+      propX: overrides.propX ?? 0.26,
+      propY: overrides.propY ?? -0.04,
+      propScale: overrides.propScale ?? 0.34,
+      propAnim: overrides.propAnim || 'float',
+      ck: overrides.ck || { enabled: false, color: '#00ff00', tol: 85, feather: 28, spill: 40 }
+    };
+  }
+
+  let state = {
+    project: {
+      id: 'proj_default',
+      name: 'Asal Usul Staples',
+      ratio: '9:16',
+      engineMode: 'auto',
+      updatedAt: Date.now(),
+      scenes: [],
+      char: {
+        visible: true, blink: true, lipSync: true,
+        x: -0.20, scale: 1.0, flip: 1,
+        hair: 'spiky', acc: 'glasses', outfit: 'lab', outline: 5,
+        skin: '#ffdbb5', hairCol: '#241c1a', shirtCol: '#2563eb',
+        pantsCol: '#1e293b', accCol: '#f59e0b'
+      },
+      sub: {
+        enabled: true, lblEnabled: true, size: 100, y: 86,
+        highlight: '#facc15', color: '#ffffff', lblColor: '#22d3ee'
+      },
+      audioName: '',
+      audioVol: 1.0
+    },
+    currentSceneIdx: 0,
+    playing: false,
+    exporting: false,
+    playhead: 0, // seconds from start
+    showSafeGuide: false
+  };
+
+  state.project.scenes = SAMPLE_ID.map(s => makeScene(s));
+
+  // Runtime caches
+  const propRawCache = new Map();     // sceneId -> HTMLImageElement
+  const propProcCache = new Map();    // sceneId -> { key, canvas }
+  let audioBlob = null;
+  let audioBuffer = null;
+  let audioCtx = null;
+  let activeAudioSrc = null;
+  let activeAnalyser = null;
+  let audioFreqArr = null;
+  let exportAbort = false;
+  let mediaRecorder = null;
+  let micRecorder = null;
+  let micStream = null;
+  let micChunks = [];
+
+  /* ==================== INDEXEDDB STORAGE ==================== */
+  const DB_NAME = 'StickmanStudio25D_v2';
+  const DB_VER = 1;
+  let db = null;
+
+  function openDB() {
+    return new Promise((resolve) => {
+      if (!('indexedDB' in window)) return resolve(null);
+      try {
+        const req = indexedDB.open(DB_NAME, DB_VER);
+        req.onupgradeneeded = e => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', { keyPath: 'id' });
+          if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', { keyPath: 'key' });
+        };
+        req.onsuccess = e => { db = e.target.result; resolve(db); };
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  function idbPut(store, obj) {
+    return new Promise(res => {
+      if (!db) return res(false);
+      try {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(obj);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => res(false);
+      } catch (e) { res(false); }
+    });
+  }
+  function idbGet(store, key) {
+    return new Promise(res => {
+      if (!db) return res(null);
+      try {
+        const tx = db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).get(key);
+        req.onsuccess = () => res(req.result || null);
+        req.onerror = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  function idbGetAll(store) {
+    return new Promise(res => {
+      if (!db) return res([]);
+      try {
+        const tx = db.transaction(store, 'readonly');
+        const req = tx.objectStore(store).getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => res([]);
+      } catch (e) { res([]); }
+    });
+  }
+  function idbDel(store, key) {
+    return new Promise(res => {
+      if (!db) return res(false);
+      try {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).delete(key);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => res(false);
+      } catch (e) { res(false); }
+    });
+  }
+
+  let saveTimer = null;
+  function markDirty() {
+    const b = document.getElementById('saveBadge');
+    b.textContent = 'Menyimpan...';
+    b.className = 'badge warn';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      await persistActiveProject();
+    }, 650);
+  }
+
+  async function persistActiveProject() {
+    state.project.updatedAt = Date.now();
+    const record = structuredClone(state.project);
+    if (audioBlob) record.audioBlob = audioBlob;
+    const ok = await idbPut('projects', record);
+    await idbPut('meta', { key: 'activeProjectId', value: state.project.id });
+    const b = document.getElementById('saveBadge');
+    b.textContent = ok ? 'Tersimpan' : 'Sesi Saja';
+    b.className = ok ? 'badge ok' : 'badge warn';
+  }
+
+  async function refreshProjectList() {
+    const listEl = document.getElementById('projectList');
+    const items = (await idbGetAll('projects')).sort((a,b) => (b.updatedAt||0) - (a.updatedAt||0));
+    if (!items.length) {
+      listEl.innerHTML = '<div class="hint">Belum ada proyek tersimpan di IndexedDB.</div>';
+      return;
+    }
+    listEl.innerHTML = '';
+    for (const p of items) {
+      const div = document.createElement('div');
+      div.className = 'proj-item';
+      const activeTag = p.id === state.project.id ? ' • Aktif' : '';
+      const dt = new Date(p.updatedAt || Date.now()).toLocaleDateString('id-ID', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+      div.innerHTML = `
+        <div class="p-info">
+          <div class="p-name">${escHtml(p.name || 'Tanpa Judul')}</div>
+          <div class="p-meta">${(p.scenes||[]).length} adegan • ${p.ratio||'9:16'} • ${dt}${activeTag}</div>
+        </div>
+        <button class="btn xs primary" data-act="load">Buka</button>
+        <button class="btn xs" data-act="dup">Dup</button>
+        <button class="btn xs danger" data-act="del">✕</button>`;
+      div.querySelector('[data-act="load"]').onclick = () => loadProjectRecord(p);
+      div.querySelector('[data-act="dup"]').onclick = async () => {
+        const copy = structuredClone(p);
+        copy.id = 'proj_' + Date.now().toString(36);
+        copy.name = (copy.name || 'Proyek') + ' (Salinan)';
+        copy.updatedAt = Date.now();
+        await idbPut('projects', copy);
+        refreshProjectList();
+        toast('Proyek diduplikasi');
+      };
+      div.querySelector('[data-act="del"]').onclick = async () => {
+        await idbDel('projects', p.id);
+        refreshProjectList();
+        toast('Slot proyek dihapus');
+      };
+      listEl.appendChild(div);
+    }
+  }
+
+  async function loadProjectRecord(p) {
+    stopPlayback();
+    const { audioBlob: ab, ...clean } = p;
+    state.project = clean;
+    if (!state.project.scenes || !state.project.scenes.length) state.project.scenes = [makeScene()];
+    state.currentSceneIdx = 0;
+    state.playhead = 0;
+    propRawCache.clear(); propProcCache.clear();
+    for (const sc of state.project.scenes) {
+      if (sc.prop?.dataUrl) preloadPropImage(sc.id, sc.prop.dataUrl);
+    }
+    if (ab) {
+      audioBlob = ab;
+      await decodeAudioBlob(ab, state.project.audioName || 'voiceover.webm');
+    } else {
+      audioBlob = null; audioBuffer = null; updateAudioUI();
+    }
+    applyRatioUI();
+    syncAllUI();
+    ensureRoomLoaded(currentScene().room);
+    await idbPut('meta', { key: 'activeProjectId', value: state.project.id });
+    refreshProjectList();
+    toast('Proyek dimuat: ' + state.project.name);
+  }
+
+  /* ==================== HELPERS ==================== */
+  function escHtml(s) { return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+  function currentScene() { return state.project.scenes[state.currentSceneIdx] || state.project.scenes[0]; }
+  function totalDuration() { return state.project.scenes.reduce((a,s) => a + Math.max(0.5, Number(s.duration)||4), 0); }
+  function sceneStartTime(idx) { let t=0; for (let i=0;i<idx;i++) t += Math.max(0.5, Number(state.project.scenes[i].duration)||4); return t; }
+  function sceneAtTime(t) {
+    let acc = 0;
+    for (let i = 0; i < state.project.scenes.length; i++) {
+      const d = Math.max(0.5, Number(state.project.scenes[i].duration) || 4);
+      if (t < acc + d || i === state.project.scenes.length - 1) return { idx: i, localT: Math.max(0, Math.min(d, t - acc)), dur: d };
+      acc += d;
+    }
+    return { idx: 0, localT: 0, dur: 4 };
+  }
+  function hexToRgb(hex) {
+    const h = hex.replace('#','');
+    const n = parseInt(h.length===3 ? h.split('').map(c=>c+c).join('') : h, 16);
+    return [(n>>16)&255, (n>>8)&255, n&255];
+  }
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+  function shadeHex(hex, amt) {
+    const [r,g,b] = hexToRgb(hex);
+    const cl = v => Math.max(0, Math.min(255, Math.round(v)));
+    return `rgb(${cl(r+amt)},${cl(g+amt)},${cl(b+amt)})`;
+  }
+
+  /* ==================== THREE.JS 3D CEL-SHADED ENGINE ==================== */
+  let threeReady = false;
+  let glRenderer = null, glScene = null, glCamera = null, roomGroup = null;
+  let currentRoomId3D = null;
+  let toonGradMap = null;
+
+  function initThree() {
+    if (window.__threeFailed || typeof THREE === 'undefined') { threeReady = false; updateEngineBadge(); return; }
+    try {
+      const glCanvas = document.createElement('canvas');
+      glRenderer = new THREE.WebGLRenderer({
+        canvas: glCanvas, antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'
+      });
+      glRenderer.setPixelRatio(1);
+      glRenderer.setSize(720, 1280, false);
+      glRenderer.outputEncoding = THREE.sRGBEncoding || 3001;
+
+      // 3-step toon gradient map
+      const gradData = new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255]);
+      toonGradMap = new THREE.DataTexture(gradData, 3, 1, THREE.RGBAFormat);
+      toonGradMap.minFilter = THREE.NearestFilter;
+      toonGradMap.magFilter = THREE.NearestFilter;
+      toonGradMap.needsUpdate = true;
+
+      glScene = new THREE.Scene();
+      glCamera = new THREE.PerspectiveCamera(56, 9/16, 0.2, 80);
+
+      // Lights
+      const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 0.9);
+      glScene.add(hemi);
+      const dir = new THREE.DirectionalLight(0xfff5e0, 0.95);
+      dir.position.set(4, 7, 6);
+      glScene.add(dir);
+      const rim = new THREE.DirectionalLight(0x60a5fa, 0.45);
+      rim.position.set(-5, 3, -4);
+      glScene.add(rim);
+
+      roomGroup = new THREE.Group();
+      glScene.add(roomGroup);
+      threeReady = true;
+    } catch (err) {
+      threeReady = false;
+    }
+    updateEngineBadge();
+  }
+
+  function isUsing3D() {
+    if (state.project.engineMode === '2d') return false;
+    return threeReady;
+  }
+
+  function updateEngineBadge() {
+    const b = document.getElementById('engineBadge');
+    if (isUsing3D()) { b.textContent = '3D Cel-Shaded'; b.className = 'badge ok'; }
+    else { b.textContent = '2D Fallback'; b.className = 'badge warn'; }
+  }
+
+  function makeToonMat(color, opts = {}) {
+    return new THREE.MeshToonMaterial({ color, gradientMap: toonGradMap, ...opts });
+  }
+
+  function makePatternTex(type, baseCol, accentCol) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const x = c.getContext('2d');
+    x.fillStyle = baseCol; x.fillRect(0,0,256,256);
+    if (type === 'planks') {
+      x.strokeStyle = 'rgba(0,0,0,0.22)'; x.lineWidth = 3;
+      for (let y=0; y<256; y+=32) { x.beginPath(); x.moveTo(0,y); x.lineTo(256,y); x.stroke(); x.fillStyle='rgba(255,255,255,0.03)'; x.fillRect(0,y,256,14); }
+      for (let i=0;i<16;i++) { x.beginPath(); const py=(i*32)%256; const px=((i*73)%256); x.moveTo(px,py); x.lineTo(px,py+32); x.stroke(); }
+    } else if (type === 'tiles') {
+      x.strokeStyle = 'rgba(0,0,0,0.18)'; x.lineWidth = 2;
+      for (let i=0;i<256;i+=32) { x.beginPath(); x.moveTo(i,0); x.lineTo(i,256); x.stroke(); x.beginPath(); x.moveTo(0,i); x.lineTo(256,i); x.stroke(); }
+      x.fillStyle = 'rgba(255,255,255,0.06)';
+      for (let y=0;y<256;y+=64) for (let px=0;px<256;px+=64) x.fillRect(px,y,32,32);
+    } else if (type === 'road') {
+      x.fillStyle = 'rgba(255,255,255,0.04)';
+      for (let i=0;i<140;i++) x.fillRect((i*53)%256,(i*97)%256,4,4);
+      x.fillStyle = accentCol;
+      for (let y=10;y<256;y+=56) x.fillRect(122,y,12,28);
+    } else if (type === 'grid') {
+      x.strokeStyle = accentCol; x.globalAlpha = 0.25; x.lineWidth = 2;
+      for (let i=0;i<256;i+=32) { x.beginPath(); x.moveTo(i,0); x.lineTo(i,256); x.stroke(); x.beginPath(); x.moveTo(0,i); x.lineTo(256,i); x.stroke(); }
+    } else if (type === 'grass') {
+      x.fillStyle = 'rgba(0,0,0,0.08)';
+      for (let i=0;i<180;i++) x.fillRect((i*61)%256,(i*37)%256,3,9);
+      x.fillStyle = 'rgba(255,255,255,0.07)';
+      for (let i=0;i<90;i++) x.fillRect((i*41)%256,(i*83)%256,2,6);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4,4);
+    return tex;
+  }
+
+  function addBox(w,h,d, col, x,y,z, ry=0, outline=true) {
+    const g = new THREE.BoxGeometry(w,h,d);
+    const m = new THREE.Mesh(g, makeToonMat(col));
+    m.position.set(x,y,z); m.rotation.y = ry;
+    if (outline) {
+      const edges = new THREE.EdgesGeometry(g);
+      m.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x111827, transparent:true, opacity:0.45 })));
+    }
+    roomGroup.add(m);
+    return m;
+  }
+  function addCyl(rt,rb,h,seg, col, x,y,z) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg), makeToonMat(col));
+    m.position.set(x,y,z); roomGroup.add(m); return m;
+  }
+  function addCone(r,h,seg, col, x,y,z) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r,h,seg), makeToonMat(col));
+    m.position.set(x,y,z); roomGroup.add(m); return m;
+  }
+  function addSphere(r, col, x,y,z, emissive=0x000000) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r,14,12), makeToonMat(col, { emissive }));
+    m.position.set(x,y,z); roomGroup.add(m); return m;
+  }
+
+  function clearRoom3D() {
+    if (!roomGroup) return;
+    while (roomGroup.children.length) {
+      const ch = roomGroup.children[0];
+      ch.traverse(obj => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (obj.material.map) obj.material.map.dispose();
+          obj.material.dispose();
+        }
+      });
+      roomGroup.remove(ch);
+    }
+  }
+
+  function ensureRoomLoaded(roomId) {
+    if (!threeReady || !ROOM_MAP[roomId]) return;
+    if (currentRoomId3D === roomId) return;
+    currentRoomId3D = roomId;
+    clearRoom3D();
+
+    const r = ROOM_MAP[roomId];
+    glScene.background = new THREE.Color(r.sky);
+    glScene.fog = new THREE.Fog(r.sky, r.indoor ? 11 : 12, r.indoor ? 28 : 34);
+
+    // Floor
+    let pat = 'tiles';
+    if (['classic_workshop','archive_library','vintage_office','classroom','old_apothecary'].includes(r.id)) pat = 'planks';
+    else if (['city_street','busy_city','neon_night_city','country_road','muddy_road'].includes(r.id)) pat = 'road';
+    else if (['open_park','dense_jungle','old_village'].includes(r.id)) pat = 'grass';
+    else if (['pedestal_stage','outer_space'].includes(r.id)) pat = 'grid';
+
+    const fTex = makePatternTex(pat, r.floor, r.accent);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), makeToonMat(0xffffff, { map: fTex }));
+    floor.rotation.x = -Math.PI/2;
+    roomGroup.add(floor);
+
+    if (r.indoor && r.props !== 'pedestal' && r.props !== 'cave') {
+      // Back & side walls
+      addBox(20, 9, 0.3, r.wall, 0, 4.5, -5.0, 0, false);
+      addBox(0.3, 9, 16, shadeHex(r.wall,-18), -7.5, 4.5, 2, 0, false);
+      addBox(0.3, 9, 16, shadeHex(r.wall,-18), 7.5, 4.5, 2, 0, false);
+      // Baseboard
+      addBox(20, 0.35, 0.42, shadeHex(r.wall,-40), 0, 0.17, -4.88, 0, false);
+    }
+
+    // Room-specific props
+    const p = r.props;
+    if (p === 'desk_modern') {
+      addBox(4.4, 0.18, 1.5, '#1f2937', 0, 1.1, -3.2);
+      addBox(0.18, 1.1, 1.3, '#0f172a', -1.9, 0.55, -3.2);
+      addBox(0.18, 1.1, 1.3, '#0f172a', 1.9, 0.55, -3.2);
+      addBox(1.8, 1.05, 0.08, '#111827', -0.4, 1.85, -3.5);
+      addBox(1.66, 0.9, 0.09, '#38bdf8', -0.4, 1.85, -3.48, 0, false);
+      addBox(0.25, 0.25, 0.2, '#334155', -0.4, 1.25, -3.5);
+      // Wall frame + LED strip
+      addBox(16, 0.08, 0.1, '#22d3ee', 0, 4.2, -4.8, 0, false);
+      addBox(2.2, 1.3, 0.08, '#334155', 3.1, 3.0, -4.8);
+      addBox(1.9, 1.0, 0.09, '#0ea5e9', 3.1, 3.0, -4.77, 0, false);
+    } else if (p === 'workshop_wood' || p === 'machine_shop') {
+      addBox(5.2, 0.22, 1.6, p==='machine_shop'?'#4b5563':'#8b5a2b', 0, 1.1, -3.3);
+      addBox(0.25, 1.1, 1.4, '#3e2723', -2.3, 0.55, -3.3);
+      addBox(0.25, 1.1, 1.4, '#3e2723', 2.3, 0.55, -3.3);
+      addBox(6.0, 2.2, 0.2, '#2d3748', 0, 2.8, -4.75);
+      for (let i=-2;i<=2;i++) addBox(0.45, 0.9, 0.12, i%2===0?'#f59e0b':'#94a3b8', i*0.95, 2.8, -4.62);
+      addCyl(0.35, 0.45, 0.55, 8, '#334155', 1.6, 1.48, -3.1);
+      addCyl(0.18, 0.18, 1.2, 12, '#64748b', -3.8, 0.6, -3.6);
+      if (p==='machine_shop') {
+        addCyl(0.7, 0.7, 0.2, 16, '#eab308', -2.6, 3.0, -4.5);
+        addCyl(0.5, 0.5, 0.2, 16, '#94a3b8', -1.5, 3.3, -4.5);
+      }
+    } else if (p === 'bookshelves' || p === 'apothecary') {
+      for (let sx of [-3.4, 0, 3.4]) {
+        addBox(2.8, 4.6, 0.7, '#3f2a1d', sx, 2.3, -4.45);
+        for (let row=0;row<4;row++) {
+          const y = 0.9 + row*1.0;
+          addBox(2.55, 0.12, 0.65, '#5c3c24', sx, y, -4.35);
+          for (let b=-4;b<=4;b++) {
+            const cols = p==='apothecary' ? ['#4ade80','#f59e0b','#38bdf8','#f43f5e'] : ['#991b1b','#1d4ed8','#15803d','#b45309','#6b21a8'];
+            const c = cols[(Math.abs(b*3+row))%cols.length];
+            if (p==='apothecary') addCyl(0.11,0.11,0.38+((b+row)%2)*0.12,8, c, sx+b*0.26, y+0.25, -4.32);
+            else addBox(0.22, 0.55+((b+row)%3)*0.1, 0.42, c, sx+b*0.26, y+0.34, -4.3);
+          }
+        }
+      }
+    } else if (p === 'kitchen') {
+      addBox(7.2, 1.2, 1.3, '#f8fafc', 0, 0.6, -4.1);
+      addBox(7.4, 0.12, 1.4, '#334155', 0, 1.26, -4.05);
+      addBox(1.9, 3.4, 1.2, '#e2e8f0', -4.2, 1.7, -4.0);
+      addBox(2.4, 0.9, 0.6, '#cbd5e1', 0.6, 3.3, -4.4);
+      addBox(2.4, 0.9, 0.6, '#cbd5e1', 3.2, 3.3, -4.4);
+      addBox(1.4, 0.55, 0.7, '#0f172a', -1.8, 1.58, -4.0);
+      addCyl(0.32,0.32,0.32,12, '#ef4444', 1.2, 1.48, -3.95);
+    } else if (p === 'lab') {
+      addBox(6.6, 1.15, 1.3, '#e2e8f0', 0, 0.57, -3.6);
+      addBox(6.8, 0.14, 1.4, '#0f172a', 0, 1.22, -3.6);
+      addCyl(0.22, 0.42, 0.68, 12, '#22d3ee', -1.8, 1.62, -3.5);
+      addCyl(0.18, 0.18, 0.85, 12, '#4ade80', -1.1, 1.7, -3.6);
+      addCyl(0.22, 0.35, 0.58, 12, '#f472b6', 1.8, 1.56, -3.5);
+      addBox(2.8, 1.7, 0.08, '#0284c7', 0.2, 3.0, -4.78, 0, false);
+      addBox(2.6, 1.5, 0.09, '#f0f9ff', 0.2, 3.0, -4.75, 0, false);
+    } else if (p === 'vintage_office') {
+      addBox(3.8, 1.1, 1.5, '#5c3c24', 0, 0.55, -3.3);
+      addBox(4.0, 0.15, 1.65, '#3b2416', 0, 1.15, -3.3);
+      addBox(0.9, 0.5, 0.7, '#1f2937', -0.9, 1.48, -3.2);
+      addCyl(0.45, 0.45, 0.12, 16, '#fef3c7', 0, 3.5, -4.75).rotation.x = Math.PI/2;
+      addBox(1.8, 2.8, 0.6, '#4a311f', 3.4, 1.4, -4.4);
+      addBox(1.8, 2.8, 0.6, '#4a311f', -3.4, 1.4, -4.4);
+    } else if (p === 'palace') {
+      addBox(2.6, 0.06, 10, '#991b1b', 0, 0.03, 0, 0, false);
+      for (const px of [-4.2, -2.1, 2.1, 4.2]) {
+        addCyl(0.38, 0.42, 6.8, 12, '#f3e5c3', px, 3.4, -3.8);
+        addBox(1.0, 0.35, 1.0, '#fbbf24', px, 0.18, -3.8);
+      }
+      addBox(1.8, 2.6, 0.6, '#7f1d1d', 0, 1.8, -4.2);
+      addBox(2.1, 0.4, 1.2, '#fbbf24', 0, 0.6, -4.0);
+    } else if (p === 'classroom') {
+      addBox(5.6, 2.2, 0.12, '#14532d', 0, 2.8, -4.75);
+      addBox(5.8, 0.16, 0.22, '#92400e', 0, 1.68, -4.68);
+      addBox(5.8, 0.16, 0.22, '#92400e', 0, 3.92, -4.68);
+      for (const dx of [-2.4, 2.4]) {
+        addBox(1.5, 0.12, 0.9, '#b08968', dx, 1.0, -2.8);
+        addBox(0.12, 1.0, 0.12, '#334155', dx-0.6, 0.5, -2.5);
+        addBox(0.12, 1.0, 0.12, '#334155', dx+0.6, 0.5, -2.5);
+      }
+    } else if (p === 'pedestal') {
+      addCyl(2.4, 2.8, 0.45, 28, '#1e293b', 0, 0.22, -0.3);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(2.42, 0.06, 8, 40), new THREE.MeshBasicMaterial({ color: '#22d3ee' }));
+      ring.rotation.x = Math.PI/2; ring.position.set(0, 0.45, -0.3); roomGroup.add(ring);
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.08, 8, 40, Math.PI), new THREE.MeshBasicMaterial({ color: '#3b82f6' }));
+      arc.position.set(0, 0.4, -3.5); roomGroup.add(arc);
+    } else if (p === 'factory') {
+      addBox(8.5, 0.9, 1.3, '#475569', 0, 0.45, -3.3);
+      addBox(8.7, 0.14, 1.35, '#1e293b', 0, 0.96, -3.3);
+      for (let i=-3;i<=3;i+=1.5) addBox(0.65, 0.65, 0.65, i%3===0?'#f97316':'#d97706', i, 1.35, -3.3);
+      addCyl(0.42, 0.42, 8.0, 10, '#64748b', -3.6, 4.0, -4.5);
+      addCyl(0.42, 0.42, 8.0, 10, '#64748b', 3.4, 4.0, -4.5);
+      addBox(12, 0.5, 0.4, '#eab308', 0, 4.6, -4.5);
+    } else if (p === 'market') {
+      for (const sx of [-3.6, 0, 3.6]) {
+        addBox(2.6, 1.0, 1.2, '#8b5a2b', sx, 0.5, -3.8);
+        addBox(2.9, 0.25, 1.8, sx===0?'#ef4444':(sx<0?'#f59e0b':'#10b981'), sx, 2.75, -3.6, 0, true);
+        addCyl(0.08, 0.08, 2.7, 6, '#5c3c24', sx-1.2, 1.35, -3.1);
+        addCyl(0.08, 0.08, 2.7, 6, '#5c3c24', sx+1.2, 1.35, -3.1);
+      }
+    } else if (p === 'park' || p === 'jungle' || p === 'country_road' || p === 'muddy_road' || p === 'village') {
+      if (p==='country_road' || p==='muddy_road') {
+        addBox(4.0, 0.05, 24, p==='muddy_road'?'#4a3728':'#a8906b', 0, 0.02, 0, 0, false);
+        if (p==='muddy_road') for (let i=0;i<5;i++) addCyl(0.6+i*0.12, 0.6+i*0.12, 0.06, 12, '#64748b', (i%2?0.9:-0.8), 0.04, -3+i*1.6);
+      }
+      const treeN = p==='jungle' ? 10 : 6;
+      for (let i=0;i<treeN;i++) {
+        const tx = (i%2===0?-1:1) * (2.6 + (i*0.85));
+        const tz = -3.8 - (i%3)*2.0;
+        const h = p==='jungle' ? 3.8 : 2.6;
+        addCyl(0.22, 0.34, h, 8, '#5c3c24', tx, h/2, tz);
+        addSphere(p==='jungle'?1.55:1.15, i%2===0?'#15803d':'#16a34a', tx, h+0.7, tz);
+      }
+      if (p==='park') {
+        addBox(2.2, 0.14, 0.65, '#92400e', 1.8, 0.65, -2.9);
+        addBox(2.2, 0.6, 0.12, '#78350f', 1.8, 1.0, -3.18);
+      }
+      if (p==='village') {
+        addBox(2.8, 2.0, 2.4, '#b08968', -3.0, 1.0, -5.2);
+        addCone(2.3, 1.6, 4, '#92400e', -3.0, 2.7, -5.2).rotation.y = Math.PI/4;
+        addBox(2.6, 1.8, 2.2, '#d6b48c', 3.2, 0.9, -5.5);
+        addCone(2.2, 1.4, 4, '#78350f', 3.2, 2.5, -5.5).rotation.y = Math.PI/4;
+      }
+    } else if (p === 'cave') {
+      for (let i=-4;i<=4;i++) {
+        const dist = Math.abs(i);
+        addBox(1.8, 3.0 + dist*0.8, 2.5, i%2===0?'#44403c':'#292524', i*1.3, 1.6 + dist*0.3, -4.8 + dist*0.2);
+      }
+      addCyl(0.45, 0.6, 0.2, 8, '#292524', 0, 0.1, -2.8);
+      addCone(0.32, 0.85, 8, '#f97316', 0, 0.6, -2.8);
+      addCone(0.2, 0.55, 8, '#facc15', 0, 0.55, -2.8);
+    } else if (p === 'desert') {
+      addSphere(3.4, '#e6b86a', -4.5, -0.8, -8.5);
+      addSphere(4.2, '#dba856', 5.0, -1.2, -9.2);
+      addCone(2.6, 3.8, 4, '#c28d40', 2.0, 1.9, -9.8).rotation.y = Math.PI/4;
+      addCyl(0.24, 0.28, 2.4, 8, '#15803d', -2.8, 1.2, -3.5);
+      addCyl(0.16, 0.18, 0.9, 8, '#15803d', -2.3, 1.5, -3.5).rotation.z = -0.6;
+      addSphere(1.1, '#fef08a', -1.8, 5.2, -14, 0xf59e0b);
+    } else if (p === 'snow') {
+      for (const [mx, mh] of [[-5,5.5],[-1.5,7.2],[2.8,6.2],[6,5.0]]) {
+        addCone(3.4, mh, 5, '#cbd5e1', mx, mh/2, -9.5);
+        addCone(1.5, mh*0.38, 5, '#ffffff', mx, mh*0.81, -9.5);
+      }
+      for (const tx of [-3.5, 3.8]) {
+        addCyl(0.2, 0.26, 1.2, 6, '#5c3c24', tx, 0.6, -3.9);
+        addCone(1.1, 2.2, 7, '#0f766e', tx, 2.0, -3.9);
+        addCone(0.75, 1.5, 7, '#e2e8f0', tx, 2.8, -3.9);
+      }
+    } else if (p === 'beach') {
+      addBox(30, 0.12, 16, '#0284c7', 0, 0.04, -10.0, 0, false);
+      addBox(30, 0.15, 0.6, '#e0f2fe', 0, 0.08, -2.4, 0, false);
+      addBox(2.2, 0.22, 6.0, '#78350f', -3.0, 0.35, -4.5);
+      addCyl(0.32, 0.55, 3.6, 10, '#f8fafc', 3.8, 1.8, -6.2);
+      addCyl(0.34, 0.34, 0.7, 10, '#ef4444', 3.8, 3.3, -6.2);
+    } else if (p === 'city' || p === 'busy_city' || p === 'neon_city') {
+      const count = p==='city' ? 7 : 10;
+      for (let i=0;i<count;i++) {
+        const bx = (i - (count-1)/2) * 2.15;
+        const bh = 4.2 + ((i*1.7)%5.5);
+        const col = p==='neon_city' ? (i%2?'#1e1b4b':'#1f2937') : (i%2?'#475569':'#64748b');
+        addBox(1.85, bh, 2.2, col, bx, bh/2, -7.2 - (i%2)*1.0);
+        // glowing windows
+        const wCol = p==='neon_city' ? (i%2?'#f472b6':'#22d3ee') : '#fef08a';
+        for (let wy=1.2; wy<bh-0.8; wy+=1.1) {
+          addBox(0.35, 0.4, 0.06, wCol, bx-0.4, wy, -6.05 - (i%2)*1.0, 0, false);
+          addBox(0.35, 0.4, 0.06, wCol, bx+0.4, wy, -6.05 - (i%2)*1.0, 0, false);
+        }
+      }
+      if (p==='neon_city') {
+        addBox(1.8, 0.7, 0.12, '#ec4899', -2.2, 3.4, -4.8, 0, false);
+        addBox(1.8, 0.65, 0.12, '#06b6d4', 2.4, 2.8, -4.9, 0, false);
+      }
+      // Crosswalk
+      for (let s=-3;s<=3;s++) addBox(0.55, 0.03, 1.5, '#f8fafc', s*0.95, 0.02, -2.0, 0, false);
+    } else if (p === 'space') {
+      addSphere(1.8, '#6366f1', 3.4, 3.8, -11.5, 0x312e81);
+      const satRing = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.18, 6, 32), new THREE.MeshBasicMaterial({ color: '#c4b5fd', transparent:true, opacity:0.8 }));
+      satRing.position.set(3.4, 3.8, -11.5); satRing.rotation.set(1.2, 0.3, 0); roomGroup.add(satRing);
+      for (let i=0;i<60;i++) {
+        addSphere(0.06 + (i%3)*0.03, '#f8fafc', ((i*7.3)%22)-11, 1 + ((i*4.1)%11), -9 - (i%10), 0xffffff);
+      }
+      addCyl(2.2, 2.6, 0.25, 24, '#334155', 0, 0.12, -0.4);
+    }
+  }
+
+  /* ==================== 2D PERSPECTIVE FALLBACK RENDERER ==================== */
+  function drawRoom2D(ctx, W, H, room, t, camX, camY, zoomScale) {
+    // Sky / Wall gradient
+    const horizon = H * (0.58 - (camY - 1.35) * 0.08);
+    const skyG = ctx.createLinearGradient(0, 0, 0, horizon);
+    skyG.addColorStop(0, shadeHex(room.sky, -22));
+    skyG.addColorStop(1, room.wall);
+    ctx.fillStyle = skyG;
+    ctx.fillRect(0, 0, W, horizon + 4);
+
+    // Floor gradient
+    const flG = ctx.createLinearGradient(0, horizon, 0, H);
+    flG.addColorStop(0, shadeHex(room.floor, -25));
+    flG.addColorStop(1, shadeHex(room.floor, 22));
+    ctx.fillStyle = flG;
+    ctx.fillRect(0, horizon, W, H - horizon);
+
+    ctx.save();
+    const ox = -camX * W * 0.06;
+    ctx.translate(ox, 0);
+
+    // Perspective floor grid lines
+    ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+    ctx.lineWidth = Math.max(1.5, W * 0.0025);
+    const vpX = W * 0.5;
+    for (let i = -6; i <= 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(vpX + i * W * 0.09, horizon);
+      ctx.lineTo(vpX + i * W * 0.42 * zoomScale, H);
+      ctx.stroke();
+    }
+    for (let r = 1; r <= 5; r++) {
+      const y = horizon + Math.pow(r / 5, 1.55) * (H - horizon);
+      ctx.beginPath(); ctx.moveTo(-W*0.3, y); ctx.lineTo(W*1.3, y); ctx.stroke();
+    }
+
+    // Room-themed silhouettes
+    const u = Math.min(W, H);
+    ctx.lineWidth = Math.max(2, u * 0.004);
+    ctx.strokeStyle = '#0f172a';
+    if (room.indoor) {
+      // Back wall corner lines
+      ctx.fillStyle = shadeHex(room.wall, -15);
+      ctx.fillRect(-W*0.2, 0, W*0.28, horizon);
+      ctx.fillRect(W*0.92, 0, W*0.28, horizon);
+      // Baseboard
+      ctx.fillStyle = shadeHex(room.wall, -38);
+      ctx.fillRect(-W*0.2, horizon - u*0.025, W*1.4, u*0.028);
+    }
+
+    // Signature stylized backdrop elements
+    if (['modern_desk','science_lab','vintage_office','classic_workshop','factory_floor','machine_shop'].includes(room.id)) {
+      ctx.fillStyle = shadeHex(room.floor, -35);
+      ctx.fillRect(W*0.12, horizon - u*0.14, W*0.76, u*0.16);
+      ctx.strokeRect(W*0.12, horizon - u*0.14, W*0.76, u*0.16);
+      // accent screen / board
+      ctx.fillStyle = room.accent;
+      ctx.globalAlpha = 0.72;
+      ctx.fillRect(W*0.25, horizon - u*0.38, W*0.5, u*0.2);
+      ctx.globalAlpha = 1;
+      ctx.strokeRect(W*0.25, horizon - u*0.38, W*0.5, u*0.2);
+    } else if (['archive_library','old_apothecary'].includes(room.id)) {
+      for (let bx=0.08; bx<0.9; bx+=0.28) {
+        ctx.fillStyle = '#3f2a1d';
+        ctx.fillRect(W*bx, horizon-u*0.56, W*0.22, u*0.56);
+        for (let r=0; r<4; r++) {
+          ctx.fillStyle = ['#ef4444','#3b82f6','#eab308','#10b981'][r%4];
+          ctx.fillRect(W*(bx+0.02), horizon - u*(0.13 + r*0.12), W*0.18, u*0.055);
+        }
+      }
+    } else if (['city_street','busy_city','neon_night_city'].includes(room.id)) {
+      const bCount = 8;
+      for (let i=0; i<bCount; i++) {
+        const bw = W / 6.2;
+        const bh = H * (0.24 + ((i*19)%30)/100);
+        const bx = i * (W / 7.2) - W*0.05;
+        ctx.fillStyle = room.id==='neon_night_city' ? '#171734' : shadeHex(room.wall, (i%2?10:-14));
+        ctx.fillRect(bx, horizon - bh, bw, bh);
+        ctx.fillStyle = room.id==='neon_night_city' ? (i%2?'#f472b6':'#22d3ee') : '#fde68a';
+        for (let wy=horizon-bh+18; wy<horizon-14; wy+=28) {
+          ctx.fillRect(bx+bw*0.2, wy, bw*0.22, 12);
+          ctx.fillRect(bx+bw*0.56, wy, bw*0.22, 12);
+        }
+      }
+    } else if (['open_park','dense_jungle','country_road','muddy_road','old_village'].includes(room.id)) {
+      for (const tx of [0.1, 0.25, 0.78, 0.92]) {
+        ctx.fillStyle = '#5c3c24';
+        ctx.fillRect(W*tx - u*0.025, horizon-u*0.28, u*0.05, u*0.3);
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath(); ctx.arc(W*tx, horizon-u*0.32, u*0.11, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      }
+    } else if (room.id === 'desert') {
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(W*0.72, horizon-u*0.35, u*0.11, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#d9a452';
+      ctx.beginPath(); ctx.moveTo(W*0.2, horizon); ctx.lineTo(W*0.42, horizon-u*0.28); ctx.lineTo(W*0.64, horizon); ctx.fill(); ctx.stroke();
+    } else if (room.id === 'snowy_mountains') {
+      for (const [px, ph] of [[0.22,0.34],[0.52,0.44],[0.82,0.3]]) {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath(); ctx.moveTo(W*(px-0.25), horizon); ctx.lineTo(W*px, horizon-H*ph); ctx.lineTo(W*(px+0.25), horizon); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.moveTo(W*(px-0.09), horizon-H*ph*0.64); ctx.lineTo(W*px, horizon-H*ph); ctx.lineTo(W*(px+0.09), horizon-H*ph*0.64); ctx.fill();
+      }
+    } else if (room.id === 'outer_space') {
+      for (let i=0;i<50;i++) {
+        ctx.fillStyle = '#fff';
+        const sx = ((i*97.3)%100)/100 * W;
+        const sy = ((i*53.1)%100)/100 * horizon;
+        ctx.globalAlpha = 0.4 + 0.5*Math.sin(t*2+i);
+        ctx.fillRect(sx, sy, 3, 3);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#6366f1';
+      ctx.beginPath(); ctx.arc(W*0.74, horizon-u*0.34, u*0.14, 0, Math.PI*2); ctx.fill();
+    } else if (room.id === 'pedestal_stage') {
+      ctx.strokeStyle = room.accent;
+      ctx.lineWidth = u*0.01;
+      ctx.beginPath();
+      ctx.ellipse(W*0.5, horizon + (H-horizon)*0.22, W*0.36, u*0.075, 0, 0, Math.PI*2);
+      ctx.stroke();
+    } else if (room.id === 'kitchen') {
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(W*0.08, horizon-u*0.2, W*0.84, u*0.2); ctx.strokeRect(W*0.08, horizon-u*0.2, W*0.84, u*0.2);
+      ctx.fillStyle = '#cbd5e1'; ctx.fillRect(W*0.1, horizon-u*0.52, W*0.34, u*0.16); ctx.strokeRect(W*0.1, horizon-u*0.52, W*0.34, u*0.16);
+      ctx.fillRect(W*0.54, horizon-u*0.52, W*0.34, u*0.16); ctx.strokeRect(W*0.54, horizon-u*0.52, W*0.34, u*0.16);
+    } else if (room.id === 'royal_palace') {
+      ctx.fillStyle = '#991b1b'; ctx.fillRect(W*0.34, horizon, W*0.32, H-horizon);
+      ctx.fillStyle = '#f3e5c3';
+      for (const px of [0.12, 0.28, 0.72, 0.88]) { ctx.fillRect(W*px-u*0.03, 0, u*0.06, horizon); ctx.strokeRect(W*px-u*0.03, 0, u*0.06, horizon); }
+      ctx.fillStyle = '#fbbf24'; ctx.fillRect(W*0.41, horizon-u*0.34, W*0.18, u*0.34); ctx.strokeRect(W*0.41, horizon-u*0.34, W*0.18, u*0.34);
+    } else if (room.id === 'classroom') {
+      ctx.fillStyle = '#14532d'; ctx.fillRect(W*0.14, horizon-u*0.45, W*0.72, u*0.28);
+      ctx.strokeStyle = '#92400e'; ctx.lineWidth = u*0.012; ctx.strokeRect(W*0.14, horizon-u*0.45, W*0.72, u*0.28);
+    } else if (room.id === 'traditional_market') {
+      const awCols = ['#ef4444','#f59e0b','#10b981'];
+      for (let i=0; i<3; i++) {
+        const sx = W*(0.06 + i*0.31);
+        ctx.fillStyle = '#8b5a2b'; ctx.fillRect(sx, horizon-u*0.14, W*0.26, u*0.14); ctx.strokeRect(sx, horizon-u*0.14, W*0.26, u*0.14);
+        ctx.fillStyle = awCols[i]; ctx.fillRect(sx-u*0.02, horizon-u*0.42, W*0.26+u*0.04, u*0.08); ctx.strokeRect(sx-u*0.02, horizon-u*0.42, W*0.26+u*0.04, u*0.08);
+      }
+    } else if (room.id === 'prehistoric_cave') {
+      ctx.fillStyle = '#292524';
+      ctx.beginPath(); ctx.moveTo(-W*0.1,0); ctx.lineTo(W*1.1,0); ctx.lineTo(W*1.1,horizon);
+      ctx.lineTo(W*0.84,horizon); ctx.arc(W*0.5, horizon, W*0.34, 0, Math.PI, true); ctx.lineTo(-W*0.1,horizon); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.moveTo(W*0.44,horizon-u*0.02); ctx.lineTo(W*0.5,horizon-u*0.17); ctx.lineTo(W*0.56,horizon-u*0.02); ctx.fill();
+    } else if (room.id === 'beach_harbor') {
+      ctx.fillStyle = '#0284c7'; ctx.fillRect(-W*0.1, horizon-u*0.18, W*1.2, u*0.2);
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(W*0.76, horizon-u*0.48, u*0.08, u*0.35); ctx.strokeRect(W*0.76, horizon-u*0.48, u*0.08, u*0.35);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(W*0.75, horizon-u*0.54, u*0.1, u*0.08);
+    }
+    ctx.restore();
+  }
+
+  /* ==================== WEATHER PARTICLES ==================== */
+  const PARTICLES = Array.from({ length: 120 }, (_, i) => ({
+    x: (i * 0.6180339) % 1,
+    y: (i * 0.3819660) % 1,
+    s: 0.4 + ((i * 17) % 10) / 10,
+    p: i * 1.13
+  }));
+
+  function drawWeather(ctx, W, H, weatherId, intensity, t) {
+    if (!weatherId || weatherId === 'none' || intensity <= 0) return;
+    const count = Math.round(PARTICLES.length * (intensity / 100));
+    const u = Math.min(W, H);
+    ctx.save();
+    if (weatherId === 'rain') {
+      ctx.strokeStyle = 'rgba(186,230,253,0.62)';
+      ctx.lineWidth = Math.max(1.2, u * 0.0024);
+      ctx.beginPath();
+      for (let i=0;i<count;i++) {
+        const pt = PARTICLES[i];
+        const px = ((pt.x + t * 0.14 * pt.s) % 1.2 - 0.1) * W;
+        const py = ((pt.y + t * (1.25 + pt.s*0.6)) % 1.1 - 0.05) * H;
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + u*0.012, py + u*0.055 * pt.s);
+      }
+      ctx.stroke();
+    } else if (weatherId === 'snow') {
+      ctx.fillStyle = 'rgba(255,255,255,0.86)';
+      for (let i=0;i<count;i++) {
+        const pt = PARTICLES[i];
+        const px = ((pt.x + Math.sin(t + pt.p)*0.03) % 1 + 1) % 1 * W;
+        const py = ((pt.y + t * (0.14 + pt.s*0.1)) % 1) * H;
+        ctx.beginPath(); ctx.arc(px, py, Math.max(2, u * 0.0045 * pt.s), 0, Math.PI*2); ctx.fill();
+      }
+    } else if (weatherId === 'dust') {
+      for (let i=0;i<Math.min(count, 55);i++) {
+        const pt = PARTICLES[i];
+        const px = ((pt.x + Math.sin(t*0.35 + pt.p)*0.04) % 1 + 1) % 1 * W;
+        const py = ((pt.y - t * 0.04 * pt.s) % 1 + 1) % 1 * H;
+        ctx.fillStyle = `rgba(253,230,138,${0.18 + 0.25*Math.sin(t*1.5+pt.p)})`;
+        ctx.beginPath(); ctx.arc(px, py, u * 0.005 * pt.s, 0, Math.PI*2); ctx.fill();
+      }
+    } else if (weatherId === 'fireflies') {
+      for (let i=0;i<Math.min(count, 42);i++) {
+        const pt = PARTICLES[i];
+        const px = ((pt.x + Math.sin(t*0.6 + pt.p)*0.07) % 1 + 1) % 1 * W;
+        const py = ((pt.y + Math.cos(t*0.5 + pt.p*1.2)*0.05) % 1 + 1) % 1 * H;
+        const g = 0.35 + 0.65 * Math.max(0, Math.sin(t*2.6 + pt.p));
+        const r = u * 0.011 * pt.s;
+        const grd = ctx.createRadialGradient(px, py, 0, px, py, r*2.4);
+        grd.addColorStop(0, `rgba(254,240,138,${g})`);
+        grd.addColorStop(1, 'rgba(134,239,172,0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(px, py, r*2.4, 0, Math.PI*2); ctx.fill();
+      }
+    } else if (weatherId === 'fog') {
+      const a = 0.14 * (intensity / 100);
+      for (let i=0;i<3;i++) {
+        const mx = Math.sin(t*0.2 + i*2.1) * W * 0.1;
+        const gy = H * (0.45 + i*0.18);
+        const grd = ctx.createLinearGradient(0, gy-H*0.15, 0, gy+H*0.15);
+        grd.addColorStop(0, 'rgba(226,232,240,0)');
+        grd.addColorStop(0.5, `rgba(226,232,240,${a})`);
+        grd.addColorStop(1, 'rgba(226,232,240,0)');
+        ctx.fillStyle = grd;
+        ctx.fillRect(mx - W*0.15, gy-H*0.15, W*1.3, H*0.3);
+      }
+    } else if (weatherId === 'leaves') {
+      const cols = ['#f97316','#ea580c','#facc15','#84cc16'];
+      for (let i=0;i<Math.min(count, 40);i++) {
+        const pt = PARTICLES[i];
+        const px = ((pt.x + t*0.09 + Math.sin(t*1.5+pt.p)*0.04) % 1 + 1) % 1 * W;
+        const py = ((pt.y + t*0.18*pt.s) % 1) * H;
+        ctx.save(); ctx.translate(px, py); ctx.rotate(t*2 + pt.p);
+        ctx.fillStyle = cols[i%cols.length];
+        ctx.beginPath(); ctx.ellipse(0, 0, u*0.011*pt.s, u*0.005*pt.s, 0, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  /* ==================== CHUNKY 2D ARTICULATED CHARACTER RIG ==================== */
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+    ctx.closePath();
+  }
+
+  function getAudioEnergy() {
+    if (!activeAnalyser || !audioFreqArr || !state.playing) return 0;
+    activeAnalyser.getByteFrequencyData(audioFreqArr);
+    let sum = 0;
+    for (let i=0;i<audioFreqArr.length;i++) sum += audioFreqArr[i];
+    return Math.min(1, (sum / audioFreqArr.length) / 72);
+  }
+
+  function drawCharacter(ctx, W, H, scene, localT, globalT, camZoomScale) {
+    const ch = state.project.char;
+    if (!ch.visible) return;
+
+    const unit = Math.min(W * 0.42, H * 0.34) * ch.scale * camZoomScale;
+    const cx = W * 0.5 + ch.x * W;
+    const groundY = H * 0.72 + (H * 0.04 * (camZoomScale - 1));
+    const motion = scene.motion || 'talk';
+    const expr = scene.expression || 'happy';
+
+    // Motion pose parameters
+    let bob = Math.sin(globalT * 3.1) * 0.015;
+    let bodyTilt = 0;
+    let headTilt = Math.sin(globalT * 1.9) * 0.04;
+    let lArm = -0.35, rArm = 0.35;
+    let lElbow = -0.3, rElbow = 0.3;
+    let lLeg = -0.05, rLeg = 0.05;
+    let jumpY = 0;
+
+    if (motion === 'talk') {
+      rArm = 0.85 + Math.sin(globalT * 5.2) * 0.25;
+      rElbow = -0.9 + Math.cos(globalT * 6.0) * 0.3;
+      lArm = -0.4 + Math.sin(globalT * 3.0) * 0.1;
+      headTilt = Math.sin(globalT * 3.5) * 0.06;
+    } else if (motion === 'walk') {
+      const s = Math.sin(globalT * 7.2);
+      lLeg = s * 0.48; rLeg = -s * 0.48;
+      lArm = -s * 0.55; rArm = s * 0.55;
+      bob = Math.abs(Math.cos(globalT * 7.2)) * 0.035;
+      bodyTilt = 0.06;
+    } else if (motion === 'point_prop') {
+      rArm = 1.48 + Math.sin(globalT * 4.0) * 0.05;
+      rElbow = -0.05;
+      lArm = -0.35;
+      headTilt = 0.08;
+    } else if (motion === 'wave') {
+      rArm = 2.45 + Math.sin(globalT * 9.0) * 0.35;
+      rElbow = -0.3 + Math.sin(globalT * 9.0) * 0.3;
+      lArm = -0.3;
+    } else if (motion === 'think') {
+      rArm = 1.25; rElbow = -1.65;
+      lArm = -0.5; lElbow = -0.8;
+      headTilt = -0.11 + Math.sin(globalT * 1.4) * 0.03;
+    } else if (motion === 'explain') {
+      lArm = -1.1 + Math.sin(globalT * 4.8) * 0.25;
+      rArm = 1.1 - Math.sin(globalT * 4.8) * 0.25;
+      lElbow = 0.65; rElbow = -0.65;
+      bob = Math.sin(globalT * 4.8) * 0.02;
+    } else if (motion === 'excited') {
+      jumpY = Math.abs(Math.sin(globalT * 6.5)) * 0.14;
+      lArm = -2.3 + Math.sin(globalT * 10) * 0.15;
+      rArm = 2.3 - Math.sin(globalT * 10) * 0.15;
+      lLeg = -0.18; rLeg = 0.18;
+    } else if (motion === 'shrug') {
+      lArm = -1.25; lElbow = 1.25;
+      rArm = 1.25; rElbow = -1.25;
+      bob = 0.02 + Math.sin(globalT * 3) * 0.01;
+      headTilt = 0.12;
+    } else if (motion === 'present') {
+      rArm = 1.28; rElbow = -0.3;
+      lArm = -1.15; lElbow = 0.55;
+      bodyTilt = 0.05;
+    }
+
+    // Lip-sync mouth open factor
+    let mouthOpen = 0;
+    if (ch.lipSync) {
+      const e = getAudioEnergy();
+      if (e > 0.06) mouthOpen = Math.min(1, e * 1.35);
+      else if (state.playing || motion === 'talk' || motion === 'explain' || motion === 'present') {
+        const words = (scene.narration || '').split(/\s+/).length;
+        if (words > 0) mouthOpen = 0.25 + 0.6 * Math.abs(Math.sin(globalT * 11.5)) * (Math.sin(globalT * 2.4) > -0.3 ? 1 : 0.15);
+      }
+    }
+
+    // Blink
+    const blinkCycle = (globalT * 0.9 + 0.3) % 3.6;
+    const isBlinking = ch.blink && blinkCycle > 3.45;
+
+    ctx.save();
+    ctx.translate(cx, groundY);
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    const shScale = Math.max(0.6, 1 - jumpY * 2.2);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, unit * 0.34 * shScale, unit * 0.065 * shScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.scale(ch.flip, 1);
+    ctx.translate(0, -(bob + jumpY) * unit);
+
+    const ol = Math.max(2, ch.outline * (unit / 230));
+    ctx.lineWidth = ol;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#111827';
+
+    // Legs (chunky cartoon)
+    const hipY = -unit * 0.32;
+    const drawLeg = (side, ang) => {
+      ctx.save();
+      ctx.translate(side * unit * 0.11, hipY);
+      ctx.rotate(ang);
+      ctx.fillStyle = ch.pantsCol;
+      roundRect(ctx, -unit*0.085, 0, unit*0.17, unit*0.28, unit*0.075);
+      ctx.fill(); ctx.stroke();
+      // shoe
+      ctx.fillStyle = '#0f172a';
+      roundRect(ctx, -unit*0.095, unit*0.24, unit*0.23, unit*0.10, unit*0.05);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    };
+    drawLeg(-1, lLeg);
+    drawLeg(1, rLeg);
+
+    // Torso pivot
+    ctx.save();
+    ctx.translate(0, hipY);
+    ctx.rotate(bodyTilt);
+
+    // Back arm (left)
+    const drawArm = (sx, shoulderA, elbowA) => {
+      ctx.save();
+      ctx.translate(sx, -unit*0.36);
+      ctx.rotate(shoulderA);
+      ctx.fillStyle = ch.outfit === 'lab' ? '#f8fafc' : ch.shirtCol;
+      roundRect(ctx, -unit*0.065, -unit*0.02, unit*0.13, unit*0.24, unit*0.06);
+      ctx.fill(); ctx.stroke();
+      ctx.translate(0, unit*0.20);
+      ctx.rotate(elbowA);
+      ctx.fillStyle = ch.skin;
+      roundRect(ctx, -unit*0.058, 0, unit*0.116, unit*0.20, unit*0.055);
+      ctx.fill(); ctx.stroke();
+      // hand circle
+      ctx.beginPath(); ctx.arc(0, unit*0.21, unit*0.065, 0, Math.PI*2);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    };
+    drawArm(-unit*0.19, lArm, lElbow);
+
+    // Chunky Body
+    const torsoW = unit * 0.44, torsoH = unit * 0.44;
+    ctx.fillStyle = ch.shirtCol;
+    roundRect(ctx, -torsoW/2, -torsoH, torsoW, torsoH + unit*0.05, unit*0.16);
+    ctx.fill(); ctx.stroke();
+
+    // Outfit details
+    if (ch.outfit === 'lab') {
+      ctx.fillStyle = '#f8fafc';
+      roundRect(ctx, -torsoW/2 - unit*0.02, -torsoH + unit*0.02, torsoW*0.39, torsoH+unit*0.06, unit*0.08);
+      ctx.fill(); ctx.stroke();
+      roundRect(ctx, torsoW*0.11, -torsoH + unit*0.02, torsoW*0.39, torsoH+unit*0.06, unit*0.08);
+      ctx.fill(); ctx.stroke();
+    } else if (ch.outfit === 'shirt') {
+      ctx.fillStyle = ch.accCol;
+      ctx.beginPath(); ctx.moveTo(-unit*0.05,-torsoH+unit*0.02); ctx.lineTo(unit*0.05,-torsoH+unit*0.02); ctx.lineTo(0,-torsoH+unit*0.28); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (ch.outfit === 'hoodie') {
+      ctx.fillStyle = shadeHex(ch.shirtCol, -25);
+      roundRect(ctx, -torsoW*0.32, -unit*0.18, torsoW*0.64, unit*0.16, unit*0.05); ctx.fill(); ctx.stroke();
+    } else if (ch.outfit === 'vest') {
+      ctx.fillStyle = ch.accCol;
+      roundRect(ctx, -torsoW*0.44, -torsoH+unit*0.04, torsoW*0.35, torsoH-unit*0.05, unit*0.06); ctx.fill(); ctx.stroke();
+      roundRect(ctx, torsoW*0.09, -torsoH+unit*0.04, torsoW*0.35, torsoH-unit*0.05, unit*0.06); ctx.fill(); ctx.stroke();
+    }
+    if (ch.acc === 'scarf') {
+      ctx.fillStyle = ch.accCol;
+      roundRect(ctx, -unit*0.22, -torsoH-unit*0.03, unit*0.44, unit*0.12, unit*0.05); ctx.fill(); ctx.stroke();
+      roundRect(ctx, unit*0.06, -torsoH+unit*0.04, unit*0.10, unit*0.24, unit*0.04); ctx.fill(); ctx.stroke();
+    }
+
+    // Front arm (right)
+    drawArm(unit*0.19, rArm, rElbow);
+
+    // HEAD
+    ctx.save();
+    ctx.translate(0, -torsoH - unit*0.04);
+    ctx.rotate(headTilt);
+
+    const hr = unit * 0.28;
+    // Head sphere
+    ctx.fillStyle = ch.skin;
+    ctx.beginPath(); ctx.arc(0, -hr*0.92, hr, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    // Rosy cheek
+    ctx.fillStyle = 'rgba(244,114,182,0.28)';
+    ctx.beginPath(); ctx.ellipse(-hr*0.52, -hr*0.72, hr*0.16, hr*0.09, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(hr*0.56, -hr*0.72, hr*0.16, hr*0.09, 0, 0, Math.PI*2); ctx.fill();
+
+    // Hair back/top styles
+    ctx.fillStyle = ch.hairCol;
+    if (ch.hair === 'spiky') {
+      ctx.beginPath();
+      ctx.moveTo(-hr*0.98, -hr*1.12);
+      ctx.quadraticCurveTo(-hr*0.8, -hr*2.05, -hr*0.15, -hr*1.92);
+      ctx.lineTo(hr*0.12, -hr*2.2);
+      ctx.lineTo(hr*0.32, -hr*1.85);
+      ctx.lineTo(hr*0.78, -hr*1.92);
+      ctx.quadraticCurveTo(hr*1.05, -hr*1.45, hr*0.95, -hr*1.08);
+      ctx.quadraticCurveTo(0, -hr*1.48, -hr*0.98, -hr*1.12);
+      ctx.fill(); ctx.stroke();
+    } else if (ch.hair === 'short') {
+      ctx.beginPath();
+      ctx.arc(0, -hr*1.05, hr*1.04, Math.PI*0.95, Math.PI*2.05);
+      ctx.quadraticCurveTo(0, -hr*1.45, -hr*1.02, -hr*1.05);
+      ctx.fill(); ctx.stroke();
+    } else if (ch.hair === 'bob') {
+      ctx.beginPath();
+      ctx.arc(0, -hr*1.02, hr*1.1, Math.PI*0.82, Math.PI*2.18);
+      ctx.lineTo(hr*1.08, -hr*0.3); ctx.lineTo(hr*0.72, -hr*0.5);
+      ctx.quadraticCurveTo(0, -hr*1.42, -hr*0.75, -hr*0.5);
+      ctx.lineTo(-hr*1.08, -hr*0.3); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (ch.hair === 'curly') {
+      for (const [cx2,cy2,cr] of [[-0.65,-1.55,0.45],[-0.1,-1.82,0.48],[0.45,-1.7,0.46],[0.85,-1.35,0.38],[-0.88,-1.2,0.36]]) {
+        ctx.beginPath(); ctx.arc(cx2*hr, cy2*hr, cr*hr, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      }
+    } else if (ch.hair === 'beanie') {
+      ctx.fillStyle = ch.accCol;
+      ctx.beginPath(); ctx.arc(0, -hr*1.15, hr*1.05, Math.PI, Math.PI*2); ctx.fill(); ctx.stroke();
+      roundRect(ctx, -hr*1.08, -hr*1.32, hr*2.16, hr*0.32, hr*0.14); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -hr*2.2, hr*0.24, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    }
+
+    // Explorer cap accessory
+    if (ch.acc === 'cap') {
+      ctx.fillStyle = '#78350f';
+      roundRect(ctx, -hr*1.15, -hr*1.65, hr*2.45, hr*0.22, hr*0.1); ctx.fill(); ctx.stroke();
+      roundRect(ctx, -hr*0.78, -hr*2.05, hr*1.56, hr*0.5, hr*0.18); ctx.fill(); ctx.stroke();
+    }
+
+    // Eyes & Eyebrows (8 expressions)
+    const eyeY = -hr * 0.92;
+    const eyeLX = -hr * 0.28, eyeRX = hr * 0.36;
+    const drawEye = (ex) => {
+      if (isBlinking) {
+        ctx.beginPath(); ctx.moveTo(ex-hr*0.14, eyeY); ctx.lineTo(ex+hr*0.14, eyeY); ctx.stroke();
+      } else {
+        ctx.fillStyle = '#111827';
+        const rx = expr==='shocked' ? hr*0.15 : hr*0.11;
+        const ry = expr==='shocked' ? hr*0.2 : (expr==='angry'||expr==='smug'? hr*0.11 : hr*0.15);
+        ctx.beginPath(); ctx.ellipse(ex, eyeY, rx, ry, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(ex - rx*0.25, eyeY - ry*0.3, rx*0.38, 0, Math.PI*2); ctx.fill();
+      }
+    };
+    drawEye(eyeLX); drawEye(eyeRX);
+
+    // Eyebrows
+    ctx.lineWidth = Math.max(2, ol * 0.85);
+    const browY = eyeY - hr * 0.28;
+    const drawBrow = (ex, tilt, lift=0) => {
+      ctx.beginPath();
+      ctx.moveTo(ex - hr*0.17, browY - lift + tilt*hr*0.1);
+      ctx.lineTo(ex + hr*0.17, browY - lift - tilt*hr*0.1);
+      ctx.stroke();
+    };
+    if (expr==='angry') { drawBrow(eyeLX, 1.3); drawBrow(eyeRX, -1.3); }
+    else if (expr==='sad') { drawBrow(eyeLX, -0.9); drawBrow(eyeRX, 0.9); }
+    else if (expr==='confused') { drawBrow(eyeLX, -0.2, hr*0.1); drawBrow(eyeRX, 0.8, 0); }
+    else if (expr==='shocked') { drawBrow(eyeLX, 0, hr*0.16); drawBrow(eyeRX, 0, hr*0.16); }
+    else if (expr==='excited') { drawBrow(eyeLX, 0, hr*0.09); drawBrow(eyeRX, 0, hr*0.09); }
+    else if (expr==='smug') { drawBrow(eyeLX, 0.5); drawBrow(eyeRX, -0.2, hr*0.08); }
+    else { drawBrow(eyeLX, 0); drawBrow(eyeRX, 0); }
+
+    // Glasses / Sunglasses
+    ctx.lineWidth = Math.max(2, ol*0.65);
+    if (ch.acc === 'glasses') {
+      ctx.strokeStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(eyeLX, eyeY, hr*0.24, 0, Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(eyeRX, eyeY, hr*0.24, 0, Math.PI*2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(eyeLX+hr*0.24, eyeY); ctx.lineTo(eyeRX-hr*0.24, eyeY); ctx.stroke();
+    } else if (ch.acc === 'sunglasses') {
+      ctx.fillStyle = '#0f172a';
+      roundRect(ctx, eyeLX-hr*0.26, eyeY-hr*0.18, hr*0.52, hr*0.36, hr*0.08); ctx.fill();
+      roundRect(ctx, eyeRX-hr*0.26, eyeY-hr*0.18, hr*0.52, hr*0.36, hr*0.08); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(eyeLX+hr*0.26, eyeY); ctx.lineTo(eyeRX-hr*0.26, eyeY); ctx.stroke();
+    }
+
+    // Mouth with lip-sync + expression
+    const mx = hr * 0.06, my = -hr * 0.48;
+    ctx.lineWidth = Math.max(2, ol*0.75);
+    ctx.fillStyle = '#7f1d1d';
+    if (mouthOpen > 0.18 || expr === 'shocked') {
+      const mh = expr === 'shocked' ? hr*0.24 : hr * (0.09 + mouthOpen * 0.17);
+      const mw = expr === 'shocked' ? hr*0.16 : hr * 0.24;
+      ctx.beginPath(); ctx.ellipse(mx, my, mw, mh, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fb7185';
+      ctx.beginPath(); ctx.ellipse(mx, my + mh*0.42, mw*0.55, mh*0.36, 0, 0, Math.PI*2); ctx.fill();
+    } else if (expr==='happy' || expr==='excited') {
+      ctx.beginPath(); ctx.arc(mx, my - hr*0.06, hr*0.22, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+    } else if (expr==='sad' || expr==='angry') {
+      ctx.beginPath(); ctx.arc(mx, my + hr*0.16, hr*0.18, 1.15*Math.PI, 1.85*Math.PI); ctx.stroke();
+    } else if (expr==='confused') {
+      ctx.beginPath(); ctx.moveTo(mx-hr*0.16, my+hr*0.04); ctx.quadraticCurveTo(mx, my-hr*0.06, mx+hr*0.16, my+hr*0.06); ctx.stroke();
+    } else if (expr==='smug') {
+      ctx.beginPath(); ctx.moveTo(mx-hr*0.16, my+hr*0.04); ctx.quadraticCurveTo(mx+hr*0.08, my+hr*0.08, mx+hr*0.2, my-hr*0.08); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(mx-hr*0.16, my); ctx.lineTo(mx+hr*0.16, my); ctx.stroke();
+    }
+
+    ctx.restore(); // head
+    ctx.restore(); // torso
+    ctx.restore(); // char root
+  }
+
+  /* ==================== CHROMA KEY & HERO PROP ==================== */
+  function preloadPropImage(sceneId, dataUrl) {
+    const img = new Image();
+    img.onload = () => {
+      propRawCache.set(sceneId, img);
+      propProcCache.delete(sceneId);
+      if (currentScene()?.id === sceneId) updatePropThumb();
+    };
+    img.src = dataUrl;
+  }
+
+  function getProcessedProp(scene) {
+    const raw = propRawCache.get(scene.id);
+    if (!raw || !raw.complete || !raw.naturalWidth) return null;
+    const ck = scene.ck || { enabled: false, color: '#00ff00', tol: 85, feather: 28, spill: 40 };
+    const key = `${ck.enabled}|${ck.color}|${ck.tol}|${ck.feather}|${ck.spill}|${raw.naturalWidth}`;
+    const cached = propProcCache.get(scene.id);
+    if (cached && cached.key === key) return cached.canvas;
+
+    const maxDim = 680;
+    const scale = Math.min(1, maxDim / Math.max(raw.naturalWidth, raw.naturalHeight));
+    const cw = Math.max(1, Math.round(raw.naturalWidth * scale));
+    const ch = Math.max(1, Math.round(raw.naturalHeight * scale));
+    const oc = document.createElement('canvas'); oc.width = cw; oc.height = ch;
+    const ox = oc.getContext('2d', { willReadFrequently: true });
+    ox.drawImage(raw, 0, 0, cw, ch);
+
+    if (ck.enabled) {
+      const imgData = ox.getImageData(0, 0, cw, ch);
+      const d = imgData.data;
+      const [kr, kg, kb] = hexToRgb(ck.color || '#00ff00');
+      const tol = Number(ck.tol) || 85;
+      const feather = Math.max(1, Number(ck.feather) || 28);
+      const spill = (Number(ck.spill) || 0) / 100;
+      const isGreenKey = kg > kr + 20 && kg > kb + 20;
+      const isBlueKey = kb > kr + 20 && kb > kg + 20;
+
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i+1], b = d[i+2];
+        const dist = Math.hypot(r - kr, g - kg, b - kb);
+        if (dist < tol) {
+          d[i+3] = 0;
+        } else if (dist < tol + feather) {
+          const a = (dist - tol) / feather;
+          d[i+3] = Math.round(d[i+3] * a);
+        }
+        // Spill suppression
+        if (spill > 0 && d[i+3] > 0) {
+          if (isGreenKey && g > Math.max(r, b)) d[i+1] = Math.round(g - (g - Math.max(r, b)) * spill);
+          else if (isBlueKey && b > Math.max(r, g)) d[i+2] = Math.round(b - (b - Math.max(r, g)) * spill);
+        }
+      }
+      ox.putImageData(imgData, 0, 0);
+    }
+
+    propProcCache.set(scene.id, { key, canvas: oc });
+    return oc;
+  }
+
+  function autoDetectCornerKey(scene) {
+    const raw = propRawCache.get(scene.id);
+    if (!raw || !raw.naturalWidth) return null;
+    const c = document.createElement('canvas'); c.width = 32; c.height = 32;
+    const x = c.getContext('2d'); x.drawImage(raw, 0, 0, 32, 32);
+    const pts = [[1,1],[30,1],[1,30],[30,30]];
+    let r=0, g=0, b=0;
+    for (const [px,py] of pts) {
+      const p = x.getImageData(px,py,1,1).data;
+      r+=p[0]; g+=p[1]; b+=p[2];
+    }
+    r=Math.round(r/4); g=Math.round(g/4); b=Math.round(b/4);
+    return '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
+  }
+
+  function drawHeroProp(ctx, W, H, scene, localT, globalT, camZoomScale) {
+    const proc = getProcessedProp(scene);
+    if (!proc) return;
+
+    const anim = scene.propAnim || 'float';
+    let scaleMod = 1, offY = 0;
+    if (anim === 'pop') {
+      const p = Math.min(1, localT / 0.35);
+      scaleMod = p < 1 ? 0.4 + 0.72 * Math.sin(p * Math.PI * 0.65) : 1;
+    } else if (anim === 'float') {
+      offY = Math.sin(globalT * 2.5) * H * 0.012;
+    } else if (anim === 'bounce') {
+      offY = -Math.abs(Math.sin(globalT * 4.2)) * H * 0.025;
+    } else if (anim === 'pulse') {
+      scaleMod = 1 + Math.sin(globalT * 4.2) * 0.06;
+    }
+
+    const target = Math.min(W, H) * (scene.propScale ?? 0.34) * camZoomScale * scaleMod;
+    const ratio = proc.width / proc.height;
+    const dw = ratio >= 1 ? target : target * ratio;
+    const dh = ratio >= 1 ? target / ratio : target;
+    const px = W * 0.5 + (scene.propX ?? 0.26) * W - dw / 2;
+    const py = H * 0.48 + (scene.propY ?? -0.04) * H - dh / 2 + offY;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = Math.max(8, target * 0.08);
+    ctx.shadowOffsetY = Math.max(4, target * 0.03);
+    ctx.drawImage(proc, px, py, dw, dh);
+    ctx.restore();
+  }
+
+  /* ==================== SUBTITLES & CAPSULE LABELS ==================== */
+  function drawOverlays(ctx, W, H, scene, localT, dur) {
+    const sub = state.project.sub;
+    const u = Math.min(W, H);
+
+    // Top Label Capsule
+    if (sub.lblEnabled && scene.label && scene.label.trim()) {
+      const text = scene.label.trim().toUpperCase();
+      const fs = Math.max(15, Math.round(u * 0.036 * (sub.size/100)));
+      ctx.save();
+      ctx.font = `800 ${fs}px system-ui, -apple-system, sans-serif`;
+      const tw = ctx.measureText(text).width;
+      const padX = fs * 0.9, padY = fs * 0.42;
+      const bw = Math.min(W * 0.88, tw + padX * 2);
+      const bh = fs + padY * 2;
+      const bx = (W - bw) / 2;
+      const by = H * 0.075;
+      ctx.fillStyle = 'rgba(10,14,24,0.84)';
+      ctx.strokeStyle = sub.lblColor || '#22d3ee';
+      ctx.lineWidth = Math.max(2, u * 0.0045);
+      roundRect(ctx, bx, by, bw, bh, bh / 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, W / 2, by + bh / 2 + 1, bw - padX);
+      ctx.restore();
+    }
+
+    // Karaoke Subtitles
+    if (sub.enabled && scene.narration && scene.narration.trim()) {
+      const words = scene.narration.trim().split(/\s+/);
+      const progress = Math.max(0, Math.min(0.999, localT / Math.max(0.5, dur)));
+      const activeIdx = Math.floor(progress * words.length);
+      const fs = Math.max(18, Math.round(u * 0.048 * (sub.size / 100)));
+      const maxLineW = W * 0.86;
+      const lh = fs * 1.28;
+
+      ctx.save();
+      ctx.font = `900 ${fs}px system-ui, -apple-system, sans-serif`;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+
+      // Wrap words into lines
+      const lines = [];
+      let cur = [];
+      let curW = 0;
+      const spaceW = ctx.measureText(' ').width;
+      words.forEach((word, idx) => {
+        const ww = ctx.measureText(word).width;
+        if (cur.length && curW + spaceW + ww > maxLineW) {
+          lines.push({ words: cur, width: curW });
+          cur = [{ word, idx, w: ww }]; curW = ww;
+        } else {
+          if (cur.length) curW += spaceW;
+          cur.push({ word, idx, w: ww }); curW += ww;
+        }
+      });
+      if (cur.length) lines.push({ words: cur, width: curW });
+
+      // Keep at most 2–3 lines visible around active word
+      let visibleLines = lines;
+      if (lines.length > 3) {
+        const activeLine = Math.max(0, lines.findIndex(l => l.words.some(w => w.idx === activeIdx)));
+        const start = Math.max(0, Math.min(lines.length - 3, activeLine - 1));
+        visibleLines = lines.slice(start, start + 3);
+      }
+
+      const blockH = visibleLines.length * lh;
+      const baseY = H * (sub.y / 100) - blockH / 2 + lh / 2;
+
+      // Soft pill backing
+      const maxLW = Math.max(...visibleLines.map(l => l.width));
+      ctx.fillStyle = 'rgba(0,0,0,0.52)';
+      roundRect(ctx, (W - maxLW)/2 - fs*0.48, baseY - lh/2 - fs*0.2, maxLW + fs*0.96, blockH + fs*0.4, fs*0.35);
+      ctx.fill();
+
+      visibleLines.forEach((line, li) => {
+        let lx = (W - line.width) / 2;
+        const ly = baseY + li * lh;
+        line.words.forEach(wo => {
+          const isAct = wo.idx === activeIdx;
+          if (isAct) {
+            ctx.fillStyle = sub.highlight || '#facc15';
+            roundRect(ctx, lx - 5, ly - fs*0.56, wo.w + 10, fs*1.12, fs*0.2);
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText(wo.word, lx, ly + 1);
+          } else {
+            ctx.lineWidth = Math.max(3, fs * 0.16);
+            ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+            ctx.strokeText(wo.word, lx, ly + 1);
+            ctx.fillStyle = sub.color || '#ffffff';
+            ctx.fillText(wo.word, lx, ly + 1);
+          }
+          lx += wo.w + spaceW;
+        });
+      });
+      ctx.restore();
+    }
+  }
+
+  function drawSafeGuideOverlay(ctx, W, H) {
+    if (!state.showSafeGuide || state.exporting) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(250,204,21,0.55)';
+    ctx.setLineDash([8, 6]);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(W*0.08, H*0.12, W*0.84, H*0.72);
+    ctx.restore();
+  }
+
+  /* ==================== MAIN COMPOSITE RENDER ==================== */
+  const previewCanvas = document.getElementById('previewCanvas');
+  const pCtx = previewCanvas.getContext('2d');
+
+  function getRenderDims() {
+    const r = RATIOS[state.project.ratio || '9:16'];
+    const use1080 = state.exporting && document.getElementById('expRes').value === '1080';
+    return { W: use1080 ? r.w1080 : r.w720, H: use1080 ? r.h1080 : r.h720 };
+  }
+
+  function renderFrameAt(globalT, animT = globalT) {
+    const { W, H } = getRenderDims();
+    if (previewCanvas.width !== W || previewCanvas.height !== H) {
+      previewCanvas.width = W; previewCanvas.height = H;
+    }
+
+    const info = sceneAtTime(globalT);
+    const scene = state.project.scenes[info.idx] || currentScene();
+    const room = ROOM_MAP[scene.room] || ROOMS[0];
+    const progress = info.localT / Math.max(0.5, info.dur);
+
+    // Camera motion offsets
+    let fov = Number(scene.fov) || 56;
+    let zOff = Number(scene.zOffset) || 0;
+    let panX = 0, shakeY = 0;
+    if (scene.camMove === 'zoom_in') zOff -= progress * 0.9;
+    else if (scene.camMove === 'zoom_out') zOff += (1 - progress) * 0.9;
+    else if (scene.camMove === 'pan_lr') panX = (progress - 0.5) * 1.4;
+    else if (scene.camMove === 'pan_rl') panX = (0.5 - progress) * 1.4;
+    else if (scene.camMove === 'handheld') {
+      panX = Math.sin(globalT * 2.1) * 0.16;
+      shakeY = Math.cos(globalT * 2.7) * 0.06;
+    }
+
+    const aspect = W / H;
+    const baseDist = aspect < 1 ? 8.2 : 6.4;
+    const camZ = Math.max(2.3, baseDist + zOff);
+    const camZoomScale = Math.max(0.52, Math.min(1.65, (56 / Math.max(36, fov)) * (baseDist / camZ)));
+
+    // 1. Background layer (3D or 2D)
+    if (isUsing3D() && glRenderer) {
+      ensureRoomLoaded(scene.room);
+      const glEl = glRenderer.domElement;
+      if (glEl.width !== W || glEl.height !== H) glRenderer.setSize(W, H, false);
+      glCamera.aspect = aspect;
+      glCamera.fov = Math.max(35, Math.min(90, fov));
+      glCamera.position.set(panX, (Number(scene.camY)||1.35) + shakeY + 0.15, camZ);
+      glCamera.lookAt(panX * 0.35, Number(scene.camY)||1.35, -1.8);
+      glCamera.updateProjectionMatrix();
+      glRenderer.render(glScene, glCamera);
+      pCtx.drawImage(glEl, 0, 0, W, H);
+    } else {
+      drawRoom2D(pCtx, W, H, room, animT, panX, (Number(scene.camY)||1.35) + shakeY, camZoomScale);
+    }
+
+    // 2. Hero Prop & Character Rig
+    drawHeroProp(pCtx, W, H, scene, info.localT, animT, camZoomScale);
+    drawCharacter(pCtx, W, H, scene, info.localT, animT, camZoomScale);
+
+    // 3. Weather overlay
+    drawWeather(pCtx, W, H, scene.weather, Number(scene.weatherInt ?? 70), animT);
+
+    // 4. Baked overlays (capsule + karaoke subtitles)
+    drawOverlays(pCtx, W, H, scene, info.localT, info.dur);
+
+    // 5. Optional Safe Zone guide (preview only)
+    drawSafeGuideOverlay(pCtx, W, H);
+
+    // Update HUD
+    document.getElementById('hudScene').textContent = `Adegan ${info.idx + 1}/${state.project.scenes.length} • ${room.name}`;
+    document.getElementById('hudCam').textContent = `FOV ${Math.round(fov)}° • Z ${zOff.toFixed(1)}`;
+    return info;
+  }
+
+  /* ==================== ANIMATION LOOP & PLAYBACK ==================== */
+  let lastTs = 0;
+  let idleClock = 0;
+
+  function rafLoop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.1, (ts - lastTs) / 1000);
+    lastTs = ts;
+    idleClock += dt;
+
+    const tot = totalDuration();
+    if (state.playing && !state.exporting) {
+      state.playhead += dt;
+      if (state.playhead >= tot) {
+        stopPlayback();
+        state.playhead = 0;
+      }
+      const info = renderFrameAt(state.playhead);
+      if (info.idx !== state.currentSceneIdx) {
+        state.currentSceneIdx = info.idx;
+        renderSceneStrip();
+      }
+      document.getElementById('timelineScrub').value = Math.round((state.playhead / Math.max(0.1, tot)) * 1000);
+      document.getElementById('timeReadout').textContent = `${state.playhead.toFixed(1)} / ${tot.toFixed(1)}s`;
+    } else if (!state.exporting) {
+      // Keep idle breathing, blinking, waving & weather smoothly alive while playhead stays locked
+      const st = sceneStartTime(state.currentSceneIdx);
+      const dur = Math.max(0.5, Number(currentScene().duration)||4);
+      const targetT = (state.playhead >= st && state.playhead < st + dur) ? state.playhead : st;
+      renderFrameAt(targetT, idleClock);
+      document.getElementById('timeReadout').textContent = `${state.playhead.toFixed(1)} / ${tot.toFixed(1)}s`;
+    }
+    requestAnimationFrame(rafLoop);
+  }
+
+  function ensureAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function startAudioAt(offsetSec, destNode = null) {
+    stopAudioNode();
+    if (!audioBuffer) return null;
+    const ctx = ensureAudioCtx();
+    const src = ctx.createBufferSource();
+    src.buffer = audioBuffer;
+    const gain = ctx.createGain();
+    gain.gain.value = Number(state.project.audioVol ?? 1.0);
+    activeAnalyser = ctx.createAnalyser();
+    activeAnalyser.fftSize = 64;
+    audioFreqArr = new Uint8Array(activeAnalyser.frequencyBinCount);
+
+    src.connect(gain);
+    gain.connect(activeAnalyser);
+    activeAnalyser.connect(ctx.destination);
+    if (destNode) gain.connect(destNode);
+    const startAt = Math.min(Math.max(0, offsetSec), Math.max(0, audioBuffer.duration - 0.05));
+    src.start(0, startAt);
+    activeAudioSrc = src;
+    return src;
+  }
+
+  function stopAudioNode() {
+    if (activeAudioSrc) {
+      try { activeAudioSrc.stop(); } catch (e) {}
+      try { activeAudioSrc.disconnect(); } catch (e) {}
+      activeAudioSrc = null;
+    }
+  }
+
+  function togglePlayback() {
+    if (state.exporting) return;
+    if (state.playing) stopPlayback();
+    else {
+      if (state.playhead >= totalDuration() - 0.05) state.playhead = 0;
+      state.playing = true;
+      document.getElementById('btnPlay').textContent = '⏸ Pause';
+      startAudioAt(state.playhead);
+    }
+  }
+  function stopPlayback() {
+    state.playing = false;
+    stopAudioNode();
+    document.getElementById('btnPlay').textContent = '▶ Play';
+  }
+
+  /* ==================== WEBM REAL-TIME EXPORT ==================== */
+  function pickMimeType() {
+    const candidates = [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm'
+    ];
+    for (const m of candidates) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m;
+    }
+    return '';
+  }
+
+  async function runWebmExport() {
+    if (state.exporting) return;
+    if (!window.MediaRecorder || !previewCanvas.captureStream) {
+      toast('Browser ini belum mendukung perekaman WebM MediaRecorder.');
+      return;
+    }
+    stopPlayback();
+    state.exporting = true;
+    exportAbort = false;
+
+    const btnStart = document.getElementById('btnExportWebm');
+    const btnCancel = document.getElementById('btnCancelExport');
+    const progWrap = document.getElementById('expProgWrap');
+    const progBar = document.getElementById('expProgBar');
+    const statusEl = document.getElementById('expStatus');
+    const prevArea = document.getElementById('expPreviewArea');
+    btnStart.disabled = true; btnCancel.style.display = 'inline-flex';
+    progWrap.style.display = 'block'; progBar.style.width = '0%';
+    prevArea.innerHTML = '';
+
+    const fps = Number(document.getElementById('expFps').value) || 30;
+    const tot = totalDuration();
+    const mime = pickMimeType();
+    const canvasStream = previewCanvas.captureStream(fps);
+    let combinedStream = canvasStream;
+    let streamDest = null;
+
+    if (audioBuffer) {
+      const ctx = ensureAudioCtx();
+      streamDest = ctx.createMediaStreamDestination();
+      combinedStream = new MediaStream([...canvasStream.getVideoTracks(), ...streamDest.stream.getAudioTracks()]);
+    }
+
+    const chunks = [];
+    try {
+      mediaRecorder = new MediaRecorder(combinedStream, mime ? { mimeType: mime, videoBitsPerSecond: 3800000 } : undefined);
+    } catch (e) {
+      mediaRecorder = new MediaRecorder(combinedStream);
+    }
+    mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+    const recDone = new Promise(res => { mediaRecorder.onstop = res; });
+    mediaRecorder.start(250);
+    if (audioBuffer && streamDest) startAudioAt(0, streamDest);
+
+    const t0 = performance.now();
+    await new Promise(resolve => {
+      function step() {
+        if (exportAbort) { resolve(); return; }
+        const elapsed = (performance.now() - t0) / 1000;
+        const pct = Math.min(100, (elapsed / Math.max(0.5, tot)) * 100);
+        progBar.style.width = pct.toFixed(1) + '%';
+        statusEl.textContent = `Merekam real-time: ${elapsed.toFixed(1)} / ${tot.toFixed(1)} dtk (${Math.round(pct)}%) — jangan tutup tab.`;
+        renderFrameAt(Math.min(tot, elapsed));
+        if (elapsed >= tot) resolve();
+        else setTimeout(step, Math.round(1000 / fps));
+      }
+      step();
+    });
+
+    stopAudioNode();
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+    await recDone;
+
+    state.exporting = false;
+    btnStart.disabled = false; btnCancel.style.display = 'none';
+    renderFrameAt(state.playhead);
+
+    if (exportAbort || !chunks.length) {
+      statusEl.textContent = 'Ekspor dibatalkan.';
+      return;
+    }
+
+    const blob = new Blob(chunks, { type: mime || 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const fname = `${(state.project.name || 'stickman-studio').toLowerCase().replace(/[^a-z0-9]+/g,'-')}-${state.project.ratio.replace(':','x')}.webm`;
+
+    statusEl.textContent = `Selesai! ${(blob.size/1024/1024).toFixed(2)} MB • ${fname}`;
+    prevArea.innerHTML = `<video class="export-video-preview" controls src="${url}"></video>
+      <a class="btn primary sm" style="width:100%;margin-top:6px;text-decoration:none" download="${fname}" href="${url}">⬇ Unduh Video (${fname})</a>`;
+    // Auto trigger download
+    const a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    toast('Video WebM siap diunduh!');
+  }
+
+  /* ==================== AUDIO UPLOAD & MIC RECORDING ==================== */
+  async function decodeAudioBlob(blob, name) {
+    try {
+      const ctx = ensureAudioCtx();
+      const buf = await blob.arrayBuffer();
+      audioBuffer = await ctx.decodeAudioData(buf);
+      state.project.audioName = name;
+      audioBlob = blob;
+      updateAudioUI();
+      markDirty();
+      toast('Audio dimuat: ' + audioBuffer.duration.toFixed(1) + ' dtk');
+    } catch (e) {
+      toast('Gagal membaca format audio. Coba MP3/WAV/M4A.');
+    }
+  }
+
+  function updateAudioUI() {
+    const b = document.getElementById('audioBadge');
+    const info = document.getElementById('audioInfo');
+    const btnClr = document.getElementById('btnClearAudio');
+    const btnSync = document.getElementById('btnSyncAudio');
+    if (audioBuffer) {
+      b.textContent = `${audioBuffer.duration.toFixed(1)}s`;
+      b.className = 'badge ok';
+      info.textContent = `File: ${state.project.audioName || 'Voiceover'} (${audioBuffer.duration.toFixed(2)} dtk). Klik Auto-Sync agar adegan menyesuaikan panjang suara.`;
+      btnClr.disabled = false; btnSync.disabled = false;
+    } else {
+      b.textContent = 'Tanpa Audio';
+      b.className = 'badge';
+      info.textContent = 'Belum ada file suara. Durasi adegan mengikuti pengaturan manual.';
+      btnClr.disabled = true; btnSync.disabled = true;
+    }
+  }
+
+  function autoSyncScenesToAudio() {
+    if (!audioBuffer) return;
+    const totalA = audioBuffer.duration;
+    const counts = state.project.scenes.map(s => Math.max(1, (s.narration || '').trim().split(/\s+/).filter(Boolean).length));
+    const sumW = counts.reduce((a,b) => a+b, 0) || 1;
+    state.project.scenes.forEach((s, i) => {
+      s.duration = Number(Math.max(1.2, (counts[i] / sumW) * totalA).toFixed(2));
+    });
+    renderSceneStrip(); syncSceneEditor(); markDirty();
+    toast('Durasi adegan disinkronkan ke ' + totalA.toFixed(1) + ' dtk');
+  }
+
+  async function toggleMicRecording() {
+    const btn = document.getElementById('btnRecMic');
+    if (micRecorder && micRecorder.state === 'recording') {
+      micRecorder.stop();
+      btn.textContent = '🎤 Rekam Mic';
+      btn.className = 'btn warn sm';
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      toast('Browser memblokir mic. Pastikan situs dibuka via HTTPS (GitHub Pages).');
+      return;
+    }
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      micChunks = [];
+      micRecorder = new MediaRecorder(micStream);
+      micRecorder.ondataavailable = e => { if (e.data.size) micChunks.push(e.data); };
+      micRecorder.onstop = async () => {
+        micStream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(micChunks, { type: micRecorder.mimeType || 'audio/webm' });
+        await decodeAudioBlob(blob, 'rekaman-mic.webm');
+      };
+      micRecorder.start();
+      btn.textContent = '⏹ Stop Rekam';
+      btn.className = 'btn danger sm';
+      toast('Merekam suara... Tekan Stop jika selesai.');
+    } catch (e) {
+      toast('Izin mikrofon ditolak.');
+    }
+  }
+
+  /* ==================== SCRIPT AUTO SPLITTER ==================== */
+  function guessSceneAttrs(text) {
+    const low = text.toLowerCase();
+    let room = 'modern_desk', weather = 'dust', motion = 'talk', expression = 'happy';
+    if (/pabrik|mesin|industri|produksi|factory|machine|steel/.test(low)) { room='factory_floor'; weather='fog'; motion='present'; expression='shocked'; }
+    else if (/bengkel|kayu|tukang|workshop|18|19|paten|patent/.test(low)) { room='classic_workshop'; weather='dust'; motion='explain'; expression='neutral'; }
+    else if (/lab|kimia|sains|eksperimen|science|research/.test(low)) { room='science_lab'; weather='none'; motion='point_prop'; expression='excited'; }
+    else if (/kantor|dokumen|arsip|perpustakaan|library|clerk|kertas/.test(low)) { room='archive_library'; weather='none'; motion='think'; expression='confused'; }
+    else if (/dapur|masak|makanan|kue|kitchen|food/.test(low)) { room='kitchen'; weather='none'; motion='present'; expression='happy'; }
+    else if (/hutan|alam|pohon|rimba|jungle|forest/.test(low)) { room='dense_jungle'; weather='leaves'; motion='walk'; expression='neutral'; }
+    else if (/kota|jalan|neon|gedung|city|street|malam/.test(low)) { room=/malam|neon|night/.test(low)?'neon_night_city':'city_street'; weather=/malam|hujan/.test(low)?'rain':'none'; motion='walk'; expression='excited'; }
+    else if (/pasar|jual|toko|market|beli|murah/.test(low)) { room='traditional_market'; weather='none'; motion='explain'; expression='happy'; }
+    else if (/salju|gunung|dingin|snow/.test(low)) { room='snowy_mountains'; weather='snow'; motion='shrug'; expression='shocked'; }
+    else if (/pasir|mesir|gurun|desert/.test(low)) { room='desert'; weather='dust'; motion='walk'; expression='neutral'; }
+    else if (/pantai|laut|kapal|beach|harbor/.test(low)) { room='beach_harbor'; weather='none'; motion='wave'; expression='happy'; }
+    else if (/angkasa|bulan|planet|space|bintang/.test(low)) { room='outer_space'; weather='fireflies'; motion='present'; expression='excited'; }
+    else if (/goa|purba|api|cave/.test(low)) { room='prehistoric_cave'; weather='dust'; motion='explain'; expression='shocked'; }
+    else if (/istana|raja|kerajaan|palace|king/.test(low)) { room='royal_palace'; weather='dust'; motion='present'; expression='smug'; }
+    else if (/follow|subscribe|penutup|outro|akhirnya|terima kasih/.test(low)) { room='pedestal_stage'; weather='fireflies'; motion='wave'; expression='smug'; }
+    if (/\?/.test(low)) { motion='think'; expression='confused'; }
+    if (/!/.test(low)) { expression='excited'; }
+    return { room, weather, motion, expression };
+  }
+
+  function splitBulkScript() {
+    const raw = document.getElementById('bulkScript').value.trim();
+    if (!raw) { toast('Tulis atau tempel naskah dulu.'); return; }
+    const wps = Math.max(1.2, Number(document.getElementById('splitWps').value) || 2.6);
+    const mode = document.getElementById('splitMode').value;
+    let parts = mode === 'line'
+      ? raw.split(/\n+/)
+      : raw.split(/(?<=[.!?])\s+|\n+/);
+    parts = parts.map(p => p.trim()).filter(p => p.length > 0);
+    if (!parts.length) return;
+
+    state.project.scenes = parts.map((narration, i) => {
+      const attrs = guessSceneAttrs(narration);
+      const words = narration.split(/\s+/).length;
+      const dur = Number(Math.max(2.5, Math.min(10, words / wps + 0.6)).toFixed(1));
+      return makeScene({
+        narration,
+        label: i === 0 ? 'HOOK' : (i === parts.length - 1 ? 'PENUTUP' : `BAGIAN ${i+1}`),
+        room: attrs.room, weather: attrs.weather,
+        motion: attrs.motion, expression: attrs.expression,
+        camMove: ['zoom_in','pan_lr','zoom_out','pan_rl'][i % 4],
+        duration: dur
+      });
+    });
+    state.currentSceneIdx = 0; state.playhead = 0;
+    propRawCache.clear(); propProcCache.clear();
+    syncAllUI(); markDirty();
+    toast(`Berhasil membuat ${parts.length} adegan otomatis!`);
+  }
+
+  /* ==================== UI POPULATION & SYNC ==================== */
+  function populateSelects() {
+    const roomSel = document.getElementById('scRoom');
+    const cats = [...new Set(ROOMS.map(r => r.cat))];
+    roomSel.innerHTML = cats.map(c => {
+      const opts = ROOMS.filter(r => r.cat === c).map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+      return `<optgroup label="${c}">${opts}</optgroup>`;
+    }).join('');
+    document.getElementById('scWeather').innerHTML = WEATHERS.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+    document.getElementById('scCamMove').innerHTML = CAM_MOVES.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    document.getElementById('scMotion').innerHTML = MOTIONS.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+    document.getElementById('scExpr').innerHTML = EXPRESSIONS.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+  }
+
+  function applyRatioUI() {
+    const ratio = state.project.ratio || '9:16';
+    document.querySelectorAll('#ratioBar button').forEach(b => b.classList.toggle('active', b.dataset.ratio === ratio));
+  }
+
+  function renderSceneStrip() {
+    const strip = document.getElementById('sceneStrip');
+    document.getElementById('sceneCount').textContent = state.project.scenes.length;
+    strip.innerHTML = '';
+    state.project.scenes.forEach((sc, i) => {
+      const chip = document.createElement('div');
+      chip.className = 'scene-chip' + (i === state.currentSceneIdx ? ' active' : '');
+      const rm = ROOM_MAP[sc.room]?.name || sc.room;
+      chip.innerHTML = `
+        <div class="sc-top"><span>#${i+1}${sc.prop?' 🖼️':''}</span><span>${Number(sc.duration||4).toFixed(1)}s</span></div>
+        <div class="sc-txt">${escHtml(sc.narration || sc.label || 'Kosong')}</div>
+        <div class="sc-meta">${escHtml(rm)}</div>`;
+      chip.onclick = () => {
+        state.currentSceneIdx = i;
+        state.playhead = sceneStartTime(i);
+        syncSceneEditor();
+        renderSceneStrip();
+        updatePropThumb();
+        ensureRoomLoaded(sc.room);
+      };
+      strip.appendChild(chip);
+    });
+  }
+
+  function syncSceneEditor() {
+    const sc = currentScene();
+    if (!sc) return;
+    document.getElementById('curSceneNum').textContent = state.currentSceneIdx + 1;
+    document.getElementById('assetSceneNum').textContent = state.currentSceneIdx + 1;
+    document.getElementById('curSceneDurLabel').textContent = `${Number(sc.duration||4).toFixed(1)} dtk`;
+    document.getElementById('scNarration').value = sc.narration || '';
+    document.getElementById('scLabel').value = sc.label || '';
+    document.getElementById('scDuration').value = sc.duration || 4;
+    document.getElementById('scRoom').value = sc.room || 'modern_desk';
+    document.getElementById('scWeather').value = sc.weather || 'none';
+    document.getElementById('scWeatherInt').value = sc.weatherInt ?? 70;
+    document.getElementById('valWeatherInt').textContent = (sc.weatherInt ?? 70) + '%';
+    document.getElementById('scCamMove').value = sc.camMove || 'zoom_in';
+    document.getElementById('scCamY').value = sc.camY ?? 1.35;
+    document.getElementById('valCamY').textContent = Number(sc.camY ?? 1.35).toFixed(2);
+    document.getElementById('scFov').value = sc.fov ?? 56;
+    document.getElementById('valFov').textContent = Math.round(sc.fov ?? 56) + '°';
+    document.getElementById('scZOff').value = sc.zOffset ?? 0;
+    document.getElementById('valZOff').textContent = Number(sc.zOffset ?? 0).toFixed(1);
+    document.getElementById('scMotion').value = sc.motion || 'talk';
+    document.getElementById('scExpr').value = sc.expression || 'happy';
+
+    // Asset controls
+    document.getElementById('propFileName').textContent = sc.prop?.name || 'Belum ada aset';
+    const ck = sc.ck || { enabled: false, color: '#00ff00', tol: 85, feather: 28, spill: 40 };
+    document.getElementById('ckEnabled').checked = !!ck.enabled;
+    document.getElementById('ckColor').value = ck.color || '#00ff00';
+    document.getElementById('ckTol').value = ck.tol ?? 85;
+    document.getElementById('valCkTol').textContent = ck.tol ?? 85;
+    document.getElementById('ckFeather').value = ck.feather ?? 28;
+    document.getElementById('valCkFeather').textContent = ck.feather ?? 28;
+    document.getElementById('ckSpill').value = ck.spill ?? 40;
+    document.getElementById('valCkSpill').textContent = (ck.spill ?? 40) + '%';
+    document.getElementById('propX').value = sc.propX ?? 0.26;
+    document.getElementById('valPropX').textContent = Number(sc.propX ?? 0.26).toFixed(2);
+    document.getElementById('propY').value = sc.propY ?? -0.04;
+    document.getElementById('valPropY').textContent = Number(sc.propY ?? -0.04).toFixed(2);
+    document.getElementById('propScale').value = sc.propScale ?? 0.34;
+    document.getElementById('valPropScale').textContent = Number(sc.propScale ?? 0.34).toFixed(2);
+    document.getElementById('propAnim').value = sc.propAnim || 'float';
+    updatePropThumb();
+  }
+
+  function updatePropThumb() {
+    const tc = document.getElementById('propThumbCanvas');
+    const tx = tc.getContext('2d');
+    tx.clearRect(0, 0, tc.width, tc.height);
+    const sc = currentScene();
+    const proc = sc ? getProcessedProp(sc) : null;
+    if (!proc) return;
+    const r = Math.min(tc.width / proc.width, tc.height / proc.height);
+    const dw = proc.width * r, dh = proc.height * r;
+    tx.drawImage(proc, (tc.width - dw)/2, (tc.height - dh)/2, dw, dh);
+  }
+
+  function syncCharAndSettingsUI() {
+    const ch = state.project.char;
+    document.getElementById('chVisible').checked = ch.visible;
+    document.getElementById('chBlink').checked = ch.blink;
+    document.getElementById('chLipSync').checked = ch.lipSync;
+    document.getElementById('chX').value = ch.x; document.getElementById('valChX').textContent = Number(ch.x).toFixed(2);
+    document.getElementById('chScale').value = ch.scale; document.getElementById('valChScale').textContent = Number(ch.scale).toFixed(2);
+    document.getElementById('chFlip').value = String(ch.flip);
+    document.getElementById('chHair').value = ch.hair;
+    document.getElementById('chAcc').value = ch.acc;
+    document.getElementById('chOutfit').value = ch.outfit;
+    document.getElementById('chOutline').value = ch.outline; document.getElementById('valChOut').textContent = ch.outline;
+    document.getElementById('chSkin').value = ch.skin;
+    document.getElementById('chHairCol').value = ch.hairCol;
+    document.getElementById('chShirtCol').value = ch.shirtCol;
+    document.getElementById('chPantsCol').value = ch.pantsCol;
+    document.getElementById('chAccCol').value = ch.accCol;
+
+    const sub = state.project.sub;
+    document.getElementById('subEnabled').checked = sub.enabled;
+    document.getElementById('lblEnabled').checked = sub.lblEnabled;
+    document.getElementById('subSize').value = sub.size; document.getElementById('valSubSize').textContent = sub.size + '%';
+    document.getElementById('subY').value = sub.y; document.getElementById('valSubY').textContent = sub.y + '%';
+    document.getElementById('subHighlight').value = sub.highlight;
+    document.getElementById('subColor').value = sub.color;
+    document.getElementById('lblColor').value = sub.lblColor;
+
+    document.getElementById('setEngine').value = state.project.engineMode || 'auto';
+    document.getElementById('projName').value = state.project.name || '';
+    document.getElementById('audioVol').value = Math.round((state.project.audioVol ?? 1) * 100);
+    document.getElementById('valAudioVol').textContent = Math.round((state.project.audioVol ?? 1) * 100) + '%';
+    updateEngineBadge();
+  }
+
+  function syncAllUI() {
+    applyRatioUI();
+    renderSceneStrip();
+    syncSceneEditor();
+    syncCharAndSettingsUI();
+    updateAudioUI();
+  }
+
+  /* ==================== JSON IMPORT / EXPORT ==================== */
+  function buildStoryboardJSON() {
+    return {
+      app: 'Stickman Studio 2.5D v2',
+      project: state.project.name,
+      ratio: state.project.ratio,
+      char: state.project.char,
+      sub: state.project.sub,
+      scenes: state.project.scenes.map(s => ({
+        label: s.label,
+        narration: s.narration,
+        room: s.room,
+        weather: s.weather,
+        weatherInt: s.weatherInt,
+        motion: s.motion,
+        expression: s.expression,
+        camMove: s.camMove,
+        camY: s.camY,
+        fov: s.fov,
+        zOffset: s.zOffset,
+        duration: s.duration,
+        propX: s.propX,
+        propY: s.propY,
+        propScale: s.propScale,
+        propAnim: s.propAnim,
+        ck: s.ck
+      }))
+    };
+  }
+
+  function importStoryboardJSON(text) {
+    try {
+      const obj = JSON.parse(text);
+      const arr = Array.isArray(obj) ? obj : (obj.scenes || []);
+      if (!arr.length) throw new Error('Tidak ada daftar adegan (scenes).');
+      if (obj.project) state.project.name = obj.project;
+      if (obj.ratio && RATIOS[obj.ratio]) state.project.ratio = obj.ratio;
+      if (obj.char) Object.assign(state.project.char, obj.char);
+      if (obj.sub) Object.assign(state.project.sub, obj.sub);
+      state.project.scenes = arr.map(item => makeScene({
+        narration: item.narration || item.text || '',
+        label: item.label || item.badge || '',
+        room: ROOM_MAP[item.room || item.bg] ? (item.room || item.bg) : guessSceneAttrs(item.narration||item.text||'').room,
+        weather: item.weather || 'none',
+        weatherInt: item.weatherInt ?? 70,
+        motion: item.motion || 'talk',
+        expression: item.expression || item.expr || 'happy',
+        camMove: item.camMove || item.camera?.move || 'zoom_in',
+        camY: item.camY ?? item.camera?.y ?? 1.35,
+        fov: item.fov ?? item.camera?.fov ?? RATIOS[state.project.ratio].defaultFov,
+        zOffset: item.zOffset ?? item.camera?.zOffset ?? RATIOS[state.project.ratio].defaultZ,
+        duration: Number(item.duration) || 4.0,
+        propX: item.propX ?? 0.26,
+        propY: item.propY ?? -0.04,
+        propScale: item.propScale ?? 0.34,
+        propAnim: item.propAnim || 'float',
+        ck: item.ck || { enabled: false, color: '#00ff00', tol: 85, feather: 28, spill: 40 }
+      }));
+      state.currentSceneIdx = 0; state.playhead = 0;
+      propRawCache.clear(); propProcCache.clear();
+      syncAllUI(); markDirty();
+      toast(`Storyboard diimpor (${state.project.scenes.length} adegan)`);
+    } catch (e) {
+      toast('JSON tidak valid: ' + e.message);
+    }
+  }
+
+  /* ==================== FILE READ HELPER ==================== */
+  function readFileDataUrl(file) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.onerror = rej;
+      fr.readAsDataURL(file);
+    });
+  }
+
+  async function assignPropFileToScene(scene, file) {
+    const dataUrl = await readFileDataUrl(file);
+    scene.prop = { name: file.name, dataUrl };
+    preloadPropImage(scene.id, dataUrl);
+  }
+
+  /* ==================== EVENT BINDINGS ==================== */
+  function bindEvents() {
+    // Tabs
+    document.querySelectorAll('#mainTabs button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#mainTabs button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      };
+    });
+
+    // Ratio selector
+    document.querySelectorAll('#ratioBar button').forEach(b => {
+      b.onclick = () => {
+        const rKey = b.dataset.ratio;
+        state.project.ratio = rKey;
+        const spec = RATIOS[rKey];
+        // gently auto-fit camera if user hasn't customized sharply
+        state.project.scenes.forEach(s => { s.fov = spec.defaultFov; s.zOffset = spec.defaultZ; });
+        applyRatioUI(); syncSceneEditor(); markDirty();
+        toast(`Rasio diubah ke ${rKey} (kamera Auto-Fit)`);
+      };
+    });
+
+    document.getElementById('btnTopExport').onclick = () => {
+      document.querySelector('#mainTabs button[data-tab="tabProject"]').click();
+    };
+
+    // Transport
+    document.getElementById('btnPlay').onclick = togglePlayback;
+    document.getElementById('btnPrev').onclick = () => {
+      stopPlayback();
+      state.currentSceneIdx = Math.max(0, state.currentSceneIdx - 1);
+      state.playhead = sceneStartTime(state.currentSceneIdx);
+      syncSceneEditor(); renderSceneStrip();
+    };
+    document.getElementById('btnNext').onclick = () => {
+      stopPlayback();
+      state.currentSceneIdx = Math.min(state.project.scenes.length - 1, state.currentSceneIdx + 1);
+      state.playhead = sceneStartTime(state.currentSceneIdx);
+      syncSceneEditor(); renderSceneStrip();
+    };
+    document.getElementById('timelineScrub').oninput = e => {
+      stopPlayback();
+      const tot = totalDuration();
+      state.playhead = (Number(e.target.value) / 1000) * tot;
+      const info = sceneAtTime(state.playhead);
+      if (info.idx !== state.currentSceneIdx) {
+        state.currentSceneIdx = info.idx;
+        syncSceneEditor(); renderSceneStrip();
+      }
+    };
+    document.getElementById('btnSafeGuide').onclick = e => {
+      state.showSafeGuide = !state.showSafeGuide;
+      e.target.classList.toggle('primary', state.showSafeGuide);
+    };
+
+    // Scene list actions
+    document.getElementById('btnAddScene').onclick = () => {
+      const sc = makeScene({ narration: 'Adegan baru...' });
+      state.project.scenes.splice(state.currentSceneIdx + 1, 0, sc);
+      state.currentSceneIdx++;
+      state.playhead = sceneStartTime(state.currentSceneIdx);
+      syncSceneEditor(); renderSceneStrip(); markDirty();
+    };
+    document.getElementById('btnDupScene').onclick = () => {
+      const clone = structuredClone(currentScene());
+      clone.id = 'sc_' + Math.random().toString(36).slice(2,9);
+      state.project.scenes.splice(state.currentSceneIdx + 1, 0, clone);
+      if (clone.prop?.dataUrl) preloadPropImage(clone.id, clone.prop.dataUrl);
+      state.currentSceneIdx++;
+      syncSceneEditor(); renderSceneStrip(); markDirty();
+    };
+    document.getElementById('btnDelScene').onclick = () => {
+      if (state.project.scenes.length <= 1) { toast('Minimal harus ada 1 adegan.'); return; }
+      const [rem] = state.project.scenes.splice(state.currentSceneIdx, 1);
+      propRawCache.delete(rem.id); propProcCache.delete(rem.id);
+      state.currentSceneIdx = Math.max(0, state.currentSceneIdx - 1);
+      state.playhead = sceneStartTime(state.currentSceneIdx);
+      syncSceneEditor(); renderSceneStrip(); markDirty();
+    };
+    document.getElementById('btnMoveLeft').onclick = () => {
+      const i = state.currentSceneIdx; if (i <= 0) return;
+      [state.project.scenes[i-1], state.project.scenes[i]] = [state.project.scenes[i], state.project.scenes[i-1]];
+      state.currentSceneIdx--; renderSceneStrip(); markDirty();
+    };
+    document.getElementById('btnMoveRight').onclick = () => {
+      const i = state.currentSceneIdx; if (i >= state.project.scenes.length-1) return;
+      [state.project.scenes[i+1], state.project.scenes[i]] = [state.project.scenes[i], state.project.scenes[i+1]];
+      state.currentSceneIdx++; renderSceneStrip(); markDirty();
+    };
+
+    // Scene field bindings
+    const scBind = (id, key, transform = v => v, after) => {
+      const el = document.getElementById(id);
+      const evt = (el.tagName === 'SELECT' || el.type === 'checkbox') ? 'change' : 'input';
+      el.addEventListener(evt, () => {
+        const sc = currentScene();
+        sc[key] = transform(el.type === 'checkbox' ? el.checked : el.value);
+        if (after) after(sc[key], sc);
+        markDirty();
+      });
+    };
+    scBind('scNarration', 'narration', v => v, () => renderSceneStrip());
+    scBind('scLabel', 'label', v => v);
+    scBind('scDuration', 'duration', v => Math.max(1, Math.min(60, Number(v)||4)), v => {
+      document.getElementById('curSceneDurLabel').textContent = v.toFixed(1) + ' dtk';
+      renderSceneStrip();
+    });
+    scBind('scRoom', 'room', v => v, v => { ensureRoomLoaded(v); renderSceneStrip(); });
+    scBind('scWeather', 'weather', v => v);
+    scBind('scWeatherInt', 'weatherInt', v => Number(v), v => document.getElementById('valWeatherInt').textContent = v + '%');
+    scBind('scCamMove', 'camMove', v => v);
+    scBind('scCamY', 'camY', v => Number(v), v => document.getElementById('valCamY').textContent = v.toFixed(2));
+    scBind('scFov', 'fov', v => Number(v), v => document.getElementById('valFov').textContent = Math.round(v) + '°');
+    scBind('scZOff', 'zOffset', v => Number(v), v => document.getElementById('valZOff').textContent = v.toFixed(1));
+    scBind('scMotion', 'motion', v => v);
+    scBind('scExpr', 'expression', v => v);
+
+    document.getElementById('btnAutoFit').onclick = () => {
+      const spec = RATIOS[state.project.ratio || '9:16'];
+      const sc = currentScene();
+      sc.fov = spec.defaultFov; sc.zOffset = spec.defaultZ; sc.camY = 1.35;
+      syncSceneEditor(); markDirty(); toast('Kamera disesuaikan ke area aman');
+    };
+    document.getElementById('btnResetCam').onclick = () => {
+      const sc = currentScene(); sc.fov = 56; sc.zOffset = 0; sc.camY = 1.35; sc.camMove = 'static';
+      syncSceneEditor(); markDirty();
+    };
+    document.getElementById('btnApplyCamAll').onclick = () => {
+      const cur = currentScene();
+      state.project.scenes.forEach(s => { s.fov = cur.fov; s.zOffset = cur.zOffset; s.camY = cur.camY; s.camMove = cur.camMove; });
+      markDirty(); toast('Pengaturan kamera diterapkan ke semua adegan');
+    };
+    document.getElementById('btnApplyRoomAll').onclick = () => {
+      const cur = currentScene();
+      state.project.scenes.forEach(s => { s.room = cur.room; s.weather = cur.weather; s.weatherInt = cur.weatherInt; });
+      renderSceneStrip(); markDirty(); toast('Latar & cuaca diterapkan ke semua adegan');
+    };
+
+    // Character bindings
+    const chBind = (id, key, fn = v => v, lblId, fmt = v => v) => {
+      const el = document.getElementById(id);
+      const evt = (el.tagName==='SELECT' || el.type==='checkbox') ? 'change' : 'input';
+      el.addEventListener(evt, () => {
+        const val = fn(el.type === 'checkbox' ? el.checked : el.value);
+        state.project.char[key] = val;
+        if (lblId) document.getElementById(lblId).textContent = fmt(val);
+        markDirty();
+      });
+    };
+    chBind('chVisible','visible');
+    chBind('chBlink','blink');
+    chBind('chLipSync','lipSync');
+    chBind('chX','x', Number, 'valChX', v => v.toFixed(2));
+    chBind('chScale','scale', Number, 'valChScale', v => v.toFixed(2));
+    chBind('chFlip','flip', Number);
+    chBind('chHair','hair');
+    chBind('chAcc','acc');
+    chBind('chOutfit','outfit');
+    chBind('chOutline','outline', Number, 'valChOut');
+    chBind('chSkin','skin');
+    chBind('chHairCol','hairCol');
+    chBind('chShirtCol','shirtCol');
+    chBind('chPantsCol','pantsCol');
+    chBind('chAccCol','accCol');
+
+    // Prop uploads
+    document.getElementById('inpSingleProp').onchange = async e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      await assignPropFileToScene(currentScene(), f);
+      document.getElementById('propFileName').textContent = f.name;
+      renderSceneStrip(); markDirty(); toast('Prop dimuat: ' + f.name);
+      e.target.value = '';
+    };
+    document.getElementById('inpBatchProp').onchange = async e => {
+      const files = Array.from(e.target.files || []).sort((a,b) => a.name.localeCompare(b.name, undefined, { numeric:true }));
+      if (!files.length) return;
+      let matched = 0; const usedSlots = new Set(); const unmatched = [];
+      for (const f of files) {
+        const m = f.name.match(/(?:scene|sc|adegan|slide|s)?[_\-\s]*0*(\d+)/i);
+        if (m) {
+          const idx = parseInt(m[1], 10) - 1;
+          if (idx >= 0 && idx < state.project.scenes.length) {
+            await assignPropFileToScene(state.project.scenes[idx], f);
+            usedSlots.add(idx); matched++; continue;
+          }
+        }
+        unmatched.push(f);
+      }
+      let cursor = 0;
+      for (const f of unmatched) {
+        while (cursor < state.project.scenes.length && usedSlots.has(cursor)) cursor++;
+        if (cursor < state.project.scenes.length) {
+          await assignPropFileToScene(state.project.scenes[cursor], f);
+          usedSlots.add(cursor); cursor++; matched++;
+        }
+      }
+      renderSceneStrip(); syncSceneEditor(); markDirty();
+      toast(`Batch upload selesai: ${matched} gambar terpasang!`);
+      e.target.value = '';
+    };
+    document.getElementById('btnRemoveProp').onclick = () => {
+      const sc = currentScene(); sc.prop = null;
+      propRawCache.delete(sc.id); propProcCache.delete(sc.id);
+      syncSceneEditor(); renderSceneStrip(); markDirty();
+    };
+
+    // Chroma key bindings
+    const ckBind = (id, key, fn = v => v, lblId, fmt = v => v) => {
+      const el = document.getElementById(id);
+      const evt = el.type==='checkbox' ? 'change' : 'input';
+      el.addEventListener(evt, () => {
+        const sc = currentScene();
+        if (!sc.ck) sc.ck = { enabled:false, color:'#00ff00', tol:85, feather:28, spill:40 };
+        const val = fn(el.type==='checkbox' ? el.checked : el.value);
+        sc.ck[key] = val;
+        if (lblId) document.getElementById(lblId).textContent = fmt(val);
+        propProcCache.delete(sc.id);
+        updatePropThumb(); markDirty();
+      });
+    };
+    ckBind('ckEnabled','enabled');
+    ckBind('ckColor','color');
+    ckBind('ckTol','tol', Number, 'valCkTol');
+    ckBind('ckFeather','feather', Number, 'valCkFeather');
+    ckBind('ckSpill','spill', Number, 'valCkSpill', v => v + '%');
+    document.querySelectorAll('[data-ckpreset]').forEach(b => {
+      b.onclick = () => {
+        const sc = currentScene();
+        sc.ck = { ...(sc.ck||{}), enabled: true, color: b.dataset.ckpreset };
+        syncSceneEditor(); propProcCache.delete(sc.id); updatePropThumb(); markDirty();
+      };
+    });
+    document.getElementById('btnAutoKey').onclick = () => {
+      const sc = currentScene();
+      const detected = autoDetectCornerKey(sc);
+      if (!detected) { toast('Unggah gambar prop dulu untuk auto deteksi.'); return; }
+      sc.ck = { ...(sc.ck||{}), enabled: true, color: detected };
+      syncSceneEditor(); propProcCache.delete(sc.id); updatePropThumb(); markDirty();
+      toast('Warna kunci terdeteksi: ' + detected);
+    };
+    document.getElementById('btnApplyCkAll').onclick = () => {
+      const curCk = structuredClone(currentScene().ck);
+      state.project.scenes.forEach(s => { s.ck = structuredClone(curCk); propProcCache.delete(s.id); });
+      updatePropThumb(); markDirty(); toast('Pengaturan Chroma Key diterapkan ke semua aset');
+    };
+
+    scBind('propX','propX', Number, v => document.getElementById('valPropX').textContent = v.toFixed(2));
+    scBind('propY','propY', Number, v => document.getElementById('valPropY').textContent = v.toFixed(2));
+    scBind('propScale','propScale', Number, v => document.getElementById('valPropScale').textContent = v.toFixed(2));
+    scBind('propAnim','propAnim', v => v);
+
+    // Script & Samples
+    document.getElementById('btnLoadSampleID').onclick = () => {
+      document.getElementById('bulkScript').value = SAMPLE_ID.map(s => s.narration).join('\n');
+      toast('Contoh naskah Bahasa Indonesia dimuat');
+    };
+    document.getElementById('btnLoadSampleEN').onclick = () => {
+      document.getElementById('bulkScript').value = SAMPLE_EN.map(s => s.narration).join('\n');
+      toast('Sample English script loaded');
+    };
+    document.getElementById('btnSplitScript').onclick = splitBulkScript;
+
+    // Audio
+    document.getElementById('inpAudioFile').onchange = async e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      await decodeAudioBlob(f, f.name);
+      e.target.value = '';
+    };
+    document.getElementById('btnRecMic').onclick = toggleMicRecording;
+    document.getElementById('btnClearAudio').onclick = () => {
+      stopPlayback(); audioBlob = null; audioBuffer = null; state.project.audioName = '';
+      updateAudioUI(); markDirty();
+    };
+    document.getElementById('btnSyncAudio').onclick = autoSyncScenesToAudio;
+    document.getElementById('audioVol').oninput = e => {
+      state.project.audioVol = Number(e.target.value) / 100;
+      document.getElementById('valAudioVol').textContent = e.target.value + '%';
+      markDirty();
+    };
+
+    // Subtitles
+    const subBind = (id, key, fn = v => v, lblId, fmt = v => v) => {
+      const el = document.getElementById(id);
+      const evt = el.type==='checkbox' ? 'change' : 'input';
+      el.addEventListener(evt, () => {
+        const val = fn(el.type==='checkbox' ? el.checked : el.value);
+        state.project.sub[key] = val;
+        if (lblId) document.getElementById(lblId).textContent = fmt(val);
+        markDirty();
+      });
+    };
+    subBind('subEnabled','enabled');
+    subBind('lblEnabled','lblEnabled');
+    subBind('subSize','size', Number, 'valSubSize', v => v + '%');
+    subBind('subY','y', Number, 'valSubY', v => v + '%');
+    subBind('subHighlight','highlight');
+    subBind('subColor','color');
+    subBind('lblColor','lblColor');
+
+    // Engine & Project
+    document.getElementById('setEngine').onchange = e => {
+      state.project.engineMode = e.target.value;
+      updateEngineBadge(); markDirty();
+    };
+    document.getElementById('projName').oninput = e => {
+      state.project.name = e.target.value; markDirty();
+    };
+
+    document.getElementById('btnExportWebm').onclick = runWebmExport;
+    document.getElementById('btnCancelExport').onclick = () => { exportAbort = true; stopAudioNode(); };
+
+    // JSON Import/Export
+    document.getElementById('btnExportJson').onclick = () => {
+      const blob = new Blob([JSON.stringify(buildStoryboardJSON(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url;
+      a.download = `${(state.project.name||'storyboard').toLowerCase().replace(/[^a-z0-9]+/g,'-')}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('Storyboard JSON diunduh');
+    };
+    document.getElementById('btnCopyJson').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(buildStoryboardJSON(), null, 2));
+        toast('JSON disalin ke clipboard');
+      } catch (e) { toast('Clipboard tidak tersedia'); }
+    };
+    document.getElementById('inpImportJson').onchange = async e => {
+      const f = e.target.files?.[0]; if (!f) return;
+      importStoryboardJSON(await f.text());
+      e.target.value = '';
+    };
+
+    // IndexedDB slots
+    document.getElementById('btnSaveSlot').onclick = async () => {
+      await persistActiveProject();
+      refreshProjectList();
+      toast('Proyek disimpan ke IndexedDB');
+    };
+    document.getElementById('btnNewProject').onclick = () => {
+      stopPlayback();
+      state.project.id = 'proj_' + Date.now().toString(36);
+      state.project.name = 'Proyek Baru ' + new Date().toLocaleDateString('id-ID');
+      state.project.scenes = SAMPLE_ID.map(s => makeScene(s));
+      state.currentSceneIdx = 0; state.playhead = 0;
+      audioBlob = null; audioBuffer = null; state.project.audioName = '';
+      propRawCache.clear(); propProcCache.clear();
+      syncAllUI(); ensureRoomLoaded(currentScene().room); markDirty(); refreshProjectList();
+      toast('Proyek baru siap digunakan');
+    };
+  }
+
+  /* ==================== INIT ==================== */
+  async function init() {
+    populateSelects();
+    initThree();
+    bindEvents();
+    await openDB();
+    const activeMeta = await idbGet('meta', 'activeProjectId');
+    if (activeMeta?.value) {
+      const saved = await idbGet('projects', activeMeta.value);
+      if (saved && saved.scenes?.length) {
+        await loadProjectRecord(saved);
+        requestAnimationFrame(rafLoop);
+        return;
+      }
+    }
+    syncAllUI();
+    ensureRoomLoaded(currentScene().room);
+    await refreshProjectList();
+    requestAnimationFrame(rafLoop);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
